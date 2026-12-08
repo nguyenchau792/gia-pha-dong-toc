@@ -994,12 +994,9 @@
           </div>
 
           <div class="field">
-            <label for="syncEndpointInput">Endpoint đồng bộ Cloud (JSON REST)</label>
-            <input type="text" id="syncEndpointInput" placeholder="https://api.example.com/giapha" onchange="saveSyncEndpoint(this.value)" />
-            <div style="margin-top:6px; display:flex; gap:6px;">
-              <button type="button" class="btn btn-light btn-sm" onclick="pushCloudSync()">Đẩy Cloud</button>
-              <button type="button" class="btn btn-light btn-sm" onclick="pullCloudSync()">Tải Cloud</button>
-            </div>
+            <label>Đồng bộ dữ liệu</label>
+            <p class="muted">Khi đăng nhập bằng cùng một tài khoản trên thiết bị khác, dữ liệu gia phả sẽ được tải từ Supabase. Mỗi lần lưu, dữ liệu sẽ tự động đồng bộ lên Cloud.</p>
+            <button type="button" class="btn btn-light btn-sm" onclick="loadFamiliesFromCloud()">Đồng bộ ngay</button>
           </div>
 
           <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
@@ -1122,7 +1119,7 @@
       <form id="loginForm" onsubmit="handleLogin(event)">
         <div class="field">
           <label for="loginEmail">Email</label>
-          <input type="email" id="loginEmail" required placeholder="truongtoc@daiviet.vn" />
+          <input type="email" id="loginEmail" required placeholder="email đã đăng ký Supabase" />
         </div>
         <div class="field">
           <label for="loginPassword">Mật khẩu</label>
@@ -1143,7 +1140,7 @@
         </div>
         <div class="field">
           <label for="regPassword">Mật khẩu *</label>
-          <input type="password" id="regPassword" required minlength="4" placeholder="Ít nhất 4 ký tự" />
+          <input type="password" id="regPassword" required minlength="6" placeholder="Ít nhất 6 ký tự" />
         </div>
         <button type="submit" class="btn btn-primary">Đăng ký</button>
       </form>
@@ -1219,12 +1216,36 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    // === CẤU HÌNH SUPABASE ===
+    // Điền Project URL và anon/public key trong Supabase > Project Settings > API.
+    // KHÔNG BAO GIỜ đặt service_role/secret key trong mã HTML công khai.
+    const SUPABASE_URL = "DAN_PROJECT_URL_VAO_DAY";
+    const SUPABASE_ANON_KEY = "DAN_ANON_PUBLIC_KEY_VAO_DAY";
+    let supabaseClient = null;
+    let cloudSaveTimer = null;
+    let isLoadingCloud = false;
+
+    function initSupabaseClient() {
+      const configured =
+        SUPABASE_URL.startsWith("https://") &&
+        !SUPABASE_URL.includes("DAN_PROJECT_URL") &&
+        SUPABASE_ANON_KEY &&
+        !SUPABASE_ANON_KEY.includes("DAN_ANON_PUBLIC_KEY");
+      if (!configured) return false;
+      if (!window.supabase?.createClient) {
+        updateSyncBadge("Không tải được thư viện Supabase");
+        return false;
+      }
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      return true;
+    }
+
     const MAX_SPOUSES = 3;
     const ADOPTED_BRANCH_KEY = "__ADOPTED__";
     const DEFAULT_PREFACE = "Cây có cội mới nảy cành xanh ngọn, nước có nguồn mới bể rộng sông sâu.";
     const STORAGE_KEY = "GIA_PHA_DAI_VIET_V2";
-    const USERS_KEY = "GIA_PHA_USERS_V1";
     const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("gia_pha_dai_viet_sync") : null;
 
     function createDefaultState() {
@@ -1304,24 +1325,7 @@
       };
     }
 
-    function loadUsers() {
-      try {
-        const raw = localStorage.getItem(USERS_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch (e) {}
-      const defaults = [
-        { id: "USR-1001", name: "Trưởng Tộc Nguyễn", email: "truongtoc@daiviet.vn", passwordHash: btoa("123456") }
-      ];
-      localStorage.setItem(USERS_KEY, JSON.stringify(defaults));
-      return defaults;
-    }
-
-    function saveUsers(u) {
-      localStorage.setItem(USERS_KEY, JSON.stringify(u));
-    }
-
-    let users = loadUsers();
-    let currentUser = JSON.parse(sessionStorage.getItem("GP_CURRENT_USER") || "null");
+    let currentUser = null;
     let appState = loadAppState();
     let draftSpouses = [];
     let isEditingPrefaceInline = false;
@@ -1410,7 +1414,13 @@
 
     function saveState(broadcast = true) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      updateSyncBadge("Đã lưu cục bộ");
+      if (currentUser && supabaseClient && !isLoadingCloud) {
+        updateSyncBadge("Đang chờ đồng bộ...");
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = setTimeout(flushCloudSave, 650);
+      } else {
+        updateSyncBadge("Đã lưu trên thiết bị");
+      }
       if (broadcast && channel) channel.postMessage({ type: "STATE_UPDATED", state: appState });
     }
 
@@ -1630,43 +1640,175 @@
       document.getElementById("registerForm").classList.toggle("hidden", isLogin);
     }
 
-    function handleLogin(e) {
+    async function handleLogin(e) {
       e.preventDefault();
-      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-      const pass = document.getElementById("loginPassword").value;
-      const found = users.find((u) => u.email.toLowerCase() === email && u.passwordHash === btoa(pass));
-      if (!found) {
-        alert("Sai email hoặc mật khẩu. (Mẫu: truongtoc@daiviet.vn / 123456)");
+      if (!supabaseClient) {
+        alert("Chưa cấu hình Supabase. Hãy điền Project URL và anon public key trong phần CẤU HÌNH SUPABASE ở đầu mã nguồn.");
         return;
       }
-      currentUser = { id: found.id, name: found.name, email: found.email };
-      sessionStorage.setItem("GP_CURRENT_USER", JSON.stringify(currentUser));
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+      updateSyncBadge("Đang đăng nhập...");
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        updateSyncBadge("Chưa đồng bộ");
+        alert("Đăng nhập không thành công: " + error.message);
+        return;
+      }
+      await applySupabaseSession(data.session);
       closeModal("authModal");
       renderAll();
     }
 
-    function handleRegister(e) {
+    async function handleRegister(e) {
       e.preventDefault();
-      const name = document.getElementById("regName").value.trim();
-      const email = document.getElementById("regEmail").value.trim().toLowerCase();
-      const pass = document.getElementById("regPassword").value;
-      if (users.some((u) => u.email.toLowerCase() === email)) {
-        alert("Email này đã được đăng ký.");
+      if (!supabaseClient) {
+        alert("Chưa cấu hình Supabase. Hãy điền Project URL và anon public key trong phần CẤU HÌNH SUPABASE ở đầu mã nguồn.");
         return;
       }
-      const newUser = {
-        id: "USR-" + Math.floor(1000 + Math.random() * 9000),
-        name,
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const password = document.getElementById("regPassword").value;
+      if (password.length < 6) {
+        alert("Mật khẩu cần ít nhất 6 ký tự.");
+        return;
+      }
+      updateSyncBadge("Đang tạo tài khoản...");
+      const { data, error } = await supabaseClient.auth.signUp({
         email,
-        passwordHash: btoa(pass)
+        password,
+        options: { data: { full_name: name } }
+      });
+      if (error) {
+        updateSyncBadge("Chưa đồng bộ");
+        alert("Đăng ký không thành công: " + error.message);
+        return;
+      }
+      if (data.session) {
+        await applySupabaseSession(data.session);
+        closeModal("authModal");
+        renderAll();
+        alert("Đăng ký thành công và đã đăng nhập.");
+      } else {
+        updateSyncBadge("Chờ xác nhận email");
+        alert("Đăng ký thành công. Hãy mở email để xác nhận tài khoản, sau đó quay lại đăng nhập.");
+      }
+    }
+
+    async function applySupabaseSession(session) {
+      if (!session?.user) {
+        currentUser = null;
+        return;
+      }
+      const user = session.user;
+      currentUser = {
+        id: user.id,
+        name: user.user_metadata?.full_name || user.email || "Thành viên",
+        email: user.email || ""
       };
-      users.push(newUser);
-      saveUsers(users);
-      currentUser = { id: newUser.id, name: newUser.name, email: newUser.email };
       sessionStorage.setItem("GP_CURRENT_USER", JSON.stringify(currentUser));
-      closeModal("authModal");
-      renderAll();
-      alert(`Đăng ký thành công! Mã của bạn: ${newUser.id}`);
+      await loadFamiliesFromCloud();
+    }
+
+    async function initializeSupabaseSession() {
+      if (!initSupabaseClient()) {
+        currentUser = null;
+        sessionStorage.removeItem("GP_CURRENT_USER");
+        updateSyncBadge("Chưa cấu hình Supabase");
+        return;
+      }
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error) {
+        updateSyncBadge("Lỗi kiểm tra phiên đăng nhập");
+        return;
+      }
+      if (data.session) {
+        await applySupabaseSession(data.session);
+        renderAll();
+      } else {
+        currentUser = null;
+        sessionStorage.removeItem("GP_CURRENT_USER");
+        updateSyncBadge("Chưa đăng nhập");
+      }
+    }
+
+    async function loadFamiliesFromCloud() {
+      if (!supabaseClient || !currentUser) return;
+      isLoadingCloud = true;
+      updateSyncBadge("Đang tải gia phả từ Cloud...");
+      try {
+        const { data, error } = await supabaseClient
+          .from("families")
+          .select("id, code, name, origin, preface, members, updated_at")
+          .order("updated_at", { ascending: false });
+        if (error) throw error;
+
+        if (Array.isArray(data) && data.length) {
+          const previousCode = appState.activeFamilyCode;
+          const cloudFamilies = {};
+          data.forEach((row) => {
+            cloudFamilies[row.code] = {
+              code: row.code,
+              name: row.name || "Dòng Họ Chưa Đặt Tên",
+              origin: row.origin || "",
+              preface: row.preface || DEFAULT_PREFACE,
+              ownerEmail: currentUser.email,
+              editorCodes: [],
+              members: normalizeFamilyData(row.members || [])
+            };
+          });
+          appState.families = cloudFamilies;
+          appState.activeFamilyCode = cloudFamilies[previousCode]
+            ? previousCode : Object.keys(cloudFamilies)[0];
+          appState.collapsedIds = [];
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          updateSyncBadge("Đã đồng bộ Cloud");
+        } else {
+          // Lần đầu dùng Supabase: chuyển dữ liệu gia phả đang có trên thiết bị lên Cloud.
+          const legacyFamilies = Object.values(appState.families || {});
+          if (legacyFamilies.length) {
+            legacyFamilies.forEach((fam) => { fam.ownerEmail = currentUser.email; });
+            await saveFamiliesToCloud(legacyFamilies);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          } else {
+            updateSyncBadge("Cloud chưa có gia phả");
+          }
+        }
+      } catch (err) {
+        updateSyncBadge("Lỗi tải Cloud");
+        alert("Không tải được dữ liệu gia phả: " + err.message);
+      } finally {
+        isLoadingCloud = false;
+        renderAll();
+      }
+    }
+
+    async function saveFamiliesToCloud(families) {
+      if (!supabaseClient || !currentUser || !Array.isArray(families) || !families.length) return;
+      const rows = families.map((fam) => ({
+        code: fam.code,
+        owner_id: currentUser.id,
+        name: fam.name || "Dòng Họ Chưa Đặt Tên",
+        origin: fam.origin || "",
+        preface: fam.preface || DEFAULT_PREFACE,
+        members: normalizeFamilyData(fam.members || []),
+        updated_at: new Date().toISOString()
+      }));
+      const { error } = await supabaseClient
+        .from("families")
+        .upsert(rows, { onConflict: "code" });
+      if (error) throw error;
+      updateSyncBadge("Đã đồng bộ Cloud");
+    }
+
+    async function flushCloudSave() {
+      if (!supabaseClient || !currentUser || isLoadingCloud) return;
+      try {
+        await saveFamiliesToCloud(Object.values(appState.families || {}));
+      } catch (err) {
+        updateSyncBadge("Lỗi đồng bộ Cloud");
+        console.error("Supabase save error:", err);
+      }
     }
 
     function useGuestMode() {
@@ -1676,10 +1818,18 @@
       renderAll();
     }
 
-    function logoutUser() {
+    async function logoutUser() {
+      if (supabaseClient) {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) {
+          alert("Không thể đăng xuất: " + error.message);
+          return;
+        }
+      }
       currentUser = null;
       sessionStorage.removeItem("GP_CURRENT_USER");
       renderAll();
+      updateSyncBadge("Đã đăng xuất");
     }
 
     function openFamilyModal(mode) {
@@ -2540,50 +2690,6 @@
       document.getElementById("zoomLabel").textContent = Math.round(appState.zoom * 100) + "%";
     }
 
-    function saveSyncEndpoint(url) {
-      appState.syncEndpoint = url.trim();
-      saveState(false);
-    }
-
-    async function pushCloudSync() {
-      if (!appState.syncEndpoint) {
-        alert("Hãy nhập URL endpoint JSON trước.");
-        return;
-      }
-      try {
-        updateSyncBadge("Đang đẩy Cloud...");
-        const res = await fetch(appState.syncEndpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(appState)
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        updateSyncBadge("Đã đồng bộ Cloud");
-      } catch (err) {
-        updateSyncBadge("Lỗi Cloud");
-        alert("Lỗi đồng bộ Cloud: " + err.message);
-      }
-    }
-
-    async function pullCloudSync() {
-      if (!appState.syncEndpoint) {
-        alert("Hãy nhập URL endpoint JSON trước.");
-        return;
-      }
-      try {
-        updateSyncBadge("Đang tải Cloud...");
-        const res = await fetch(appState.syncEndpoint);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        appState = normalizeAppState(await res.json());
-        saveState();
-        renderAll();
-        updateSyncBadge("Đã tải Cloud");
-      } catch (err) {
-        updateSyncBadge("Lỗi tải Cloud");
-        alert("Lỗi tải Cloud: " + err.message);
-      }
-    }
-
     function exportJSON() {
       const fam = getActiveFamily();
       const payload = {
@@ -2684,6 +2790,7 @@
     }
 
     renderAll();
+    initializeSupabaseSession();
   </script>
 </body>
 </html>
