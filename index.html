@@ -1204,14 +1204,17 @@
           <button type="button" class="btn btn-light btn-sm" onclick="copyShareCode()">Sao chép</button>
         </div>
 
-        <div class="field">
-          <label for="editorMemberCodeInput">Cấp quyền sửa bằng User ID Supabase của thành viên</label>
+        <div id="ownerMemberControls" class="field hidden">
+          <strong>Quản lý thành viên được chia sẻ</strong>
+          <p class="muted">Người tham gia bằng mã được xem gia phả ngay. Chỉ chủ sở hữu mới có thể nâng quyền biên tập hoặc thu hồi quyền.</p>
+          <div id="familyMembersList" class="muted">Đang tải danh sách thành viên...</div>
+          <label for="editorMemberCodeInput">Nâng thành viên lên biên tập viên bằng User ID</label>
           <div style="display:flex; gap:8px;">
-            <input type="text" id="editorMemberCodeInput" placeholder="Dán User ID (UUID) của tài khoản" />
-            <button type="button" class="btn btn-primary btn-sm" onclick="grantEditorPermission()">Cấp quyền</button>
+            <input type="text" id="editorMemberCodeInput" placeholder="Dán User ID (UUID) của thành viên đã tham gia" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="grantEditorPermission()">Duyệt sửa</button>
           </div>
         </div>
-        <div id="editorsList" class="muted"></div>
+        <div id="sharePermissionHint" class="muted"></div>
         <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
         <div class="field">
           <strong style="color:#b91c1c;">Vùng nguy hiểm</strong>
@@ -1415,12 +1418,15 @@
 
     function canEditFamily() {
       const fam = getActiveFamily();
-      if (!currentUser) return false;
+      if (!currentUser || !fam) return false;
       if (fam.ownerId && fam.ownerId === currentUser.id) return true;
-      if (Array.isArray(fam.editorIds) && fam.editorIds.includes(currentUser.id)) return true;
-      // Backward compatibility for local-only data created before owner_id was stored.
-      if (!fam.ownerId && fam.ownerEmail && currentUser.email && fam.ownerEmail.toLowerCase() === currentUser.email.toLowerCase()) return true;
-      return !fam.ownerId && !fam.ownerEmail;
+      // The role is loaded from the protected family_memberships table.
+      // Never trust the legacy editorIds JSON field as an authorization source.
+      return fam.accessRole === "editor";
+    }
+
+    function isFamilyOwner(fam = getActiveFamily()) {
+      return !!(currentUser && fam && fam.ownerId && fam.ownerId === currentUser.id);
     }
 
     function saveState(broadcast = true) {
@@ -1754,6 +1760,15 @@
           .order("updated_at", { ascending: false });
         if (error) throw error;
 
+        // Each signed-in user can read only their own membership rows. Owners
+        // obtain the full member roster through the owner-checked RPC below.
+        const { data: ownMemberships, error: membershipError } = await supabaseClient
+          .from("family_memberships")
+          .select("family_id, role")
+          .eq("user_id", currentUser.id);
+        if (membershipError) throw new Error("Không tải được quyền thành viên. Hãy chạy SQL nâng cấp phân quyền mới nhất: " + membershipError.message);
+        const ownRoleByFamilyId = new Map((ownMemberships || []).map((item) => [item.family_id, item.role]));
+
         const previousCode = appState.activeFamilyCode;
         const localFamilies = { ...(appState.families || {}) };
         // Keep a recoverable snapshot before any Cloud data is applied locally.
@@ -1765,7 +1780,9 @@
           const payload = row.members && !Array.isArray(row.members) && typeof row.members === "object"
             ? row.members : { members: row.members || [], editorIds: [] };
           cloudFamilies[row.code] = {
+            id: row.id,
             code: row.code,
+            accessRole: row.owner_id === currentUser.id ? "owner" : (ownRoleByFamilyId.get(row.id) || "viewer"),
             name: row.name || "Dòng Họ Chưa Đặt Tên",
             origin: row.origin || "",
             preface: row.preface || DEFAULT_PREFACE,
@@ -1778,10 +1795,13 @@
 
         // Only migrate local rows that do not already exist in Cloud. Never overwrite a
         // Cloud row with an older local copy during sign-in.
-        const missingLocalFamilies = Object.values(localFamilies).filter((fam) => !fam.isEmptyPlaceholder && !cloudFamilies[fam.code]);
+        const missingLocalFamilies = Object.values(localFamilies).filter((fam) =>
+          !fam.isEmptyPlaceholder && !cloudFamilies[fam.code] && (!fam.ownerId || fam.ownerId === currentUser.id)
+        );
         if (missingLocalFamilies.length) {
           missingLocalFamilies.forEach((fam) => {
             fam.ownerId = fam.ownerId || currentUser.id;
+            fam.accessRole = "owner";
             fam.ownerEmail = fam.ownerEmail || currentUser.email;
             cloudFamilies[fam.code] = fam;
           });
@@ -1809,7 +1829,8 @@
 
     async function saveFamiliesToCloud(families) {
       if (!supabaseClient || !currentUser || !Array.isArray(families) || !families.length) return;
-      families = families.filter((fam) => fam && !fam.isEmptyPlaceholder);
+      families = families.filter((fam) => fam && !fam.isEmptyPlaceholder &&
+        (fam.ownerId === currentUser.id || fam.accessRole === "editor" || !fam.ownerId));
       if (!families.length) return;
       const rows = families.map((fam) => ({
         code: fam.code,
@@ -1905,10 +1926,13 @@
         document.getElementById("familyModalTitle").textContent = "Chia Sẻ & Phân Quyền";
         document.getElementById("shareFamilyBox").classList.remove("hidden");
         document.getElementById("shareCodeDisplay").value = fam.code;
-        document.getElementById("editorsList").textContent =
-          "User ID được cấp quyền sửa: " + (fam.editorIds.length ? fam.editorIds.join(", ") : "Chưa có");
+        const isOwner = isFamilyOwner(fam);
+        document.getElementById("ownerMemberControls").classList.toggle("hidden", !isOwner);
+        document.getElementById("sharePermissionHint").textContent = isOwner
+          ? "Bạn là chủ sở hữu. Người tham gia mới mặc định chỉ xem."
+          : (fam.accessRole === "editor" ? "Bạn là biên tập viên của gia phả này." : "Bạn đang có quyền xem. Chủ sở hữu có thể duyệt nâng quyền chỉnh sửa.");
+        if (isOwner) refreshFamilyMembers();
         const deleteBtn = document.getElementById("deleteFamilyBtn");
-        const isOwner = !!currentUser && !!fam.ownerId && fam.ownerId === currentUser.id;
         deleteBtn.disabled = !isOwner;
         deleteBtn.title = isOwner ? "Xóa vĩnh viễn gia phả đang mở" : "Chỉ chủ sở hữu gia phả mới được xóa";
         deleteBtn.textContent = isOwner ? "Xóa gia phả này" : "Chỉ chủ sở hữu được xóa";
@@ -1933,6 +1957,7 @@
         preface: document.getElementById("newFamilyPreface").value.trim() || DEFAULT_PREFACE,
         ownerEmail: currentUser.email,
         ownerId: currentUser.id,
+        accessRole: "owner",
         editorIds: [],
         members: [
           {
@@ -1979,7 +2004,7 @@
         saveState();
         closeModal("familyModal");
         renderAll();
-        alert("Đã tham gia gia phả thành công.");
+        alert("Đã tham gia gia phả thành công với quyền CHỈ XEM. Chủ sở hữu có thể duyệt nâng quyền chỉnh sửa cho bạn.");
       } else {
         alert("Đã gửi yêu cầu tham gia nhưng không tải được gia phả. Hãy kiểm tra chính sách RLS.");
       }
@@ -2043,6 +2068,7 @@
             preface: DEFAULT_PREFACE,
             ownerEmail: currentUser.email || "",
             ownerId: currentUser.id,
+            accessRole: "owner",
             editorIds: [],
             isEmptyPlaceholder: true,
             members: []
@@ -2075,25 +2101,76 @@
       alert("Đã sao chép mã: " + input.value);
     }
 
-    function grantEditorPermission() {
+    async function refreshFamilyMembers() {
       const fam = getActiveFamily();
-      if (!canEditFamily()) {
-        alert("Bạn không có quyền cấp quyền sửa.");
+      const list = document.getElementById("familyMembersList");
+      if (!fam || !list || !isFamilyOwner(fam) || !supabaseClient) return;
+      list.textContent = "Đang tải danh sách thành viên...";
+      const { data, error } = await supabaseClient.rpc("list_family_members", { p_family_code: fam.code });
+      if (error) {
+        list.textContent = "Không tải được danh sách: " + error.message;
         return;
       }
-      const userId = document.getElementById("editorMemberCodeInput").value.trim();
+      if (!data || !data.length) {
+        list.textContent = "Chưa có thành viên nào tham gia bằng mã gia phả.";
+        return;
+      }
+      list.innerHTML = data.map((member) => {
+        const roleLabel = member.role === "editor" ? "Biên tập viên" : "Chỉ xem";
+        const action = member.role === "editor"
+          ? `<button type="button" class="btn btn-light btn-sm" onclick="setFamilyMemberRole('${escapeAttr(member.user_id)}','viewer')">Hạ về chỉ xem</button>`
+          : `<button type="button" class="btn btn-primary btn-sm" onclick="setFamilyMemberRole('${escapeAttr(member.user_id)}','editor')">Duyệt sửa</button>`;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);"><span><strong>${roleLabel}</strong><br><small>${escapeHtml(member.user_id)}</small></span>${action}</div>`;
+      }).join("");
+    }
+
+    async function setFamilyMemberRole(userId, role) {
+      const fam = getActiveFamily();
+      if (!isFamilyOwner(fam)) {
+        alert("Chỉ chủ sở hữu mới được thay đổi quyền thành viên.");
+        return;
+      }
+      if (!supabaseClient || !["viewer", "editor"].includes(role)) return;
+      const { error } = await supabaseClient.rpc("set_family_member_role", {
+        p_family_code: fam.code,
+        p_user_id: userId,
+        p_role: role
+      });
+      if (error) {
+        alert("Không thể cập nhật quyền: " + error.message);
+        return;
+      }
+      await refreshFamilyMembers();
+      await loadFamiliesFromCloud();
+      alert(role === "editor" ? "Đã duyệt quyền biên tập viên." : "Đã chuyển thành viên về quyền chỉ xem.");
+    }
+
+    async function grantEditorPermission() {
+      const fam = getActiveFamily();
+      if (!isFamilyOwner(fam)) {
+        alert("Chỉ chủ sở hữu mới được duyệt quyền sửa.");
+        return;
+      }
+      const input = document.getElementById("editorMemberCodeInput");
+      const userId = input.value.trim();
       const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
       if (!uuidPattern.test(userId)) {
-        alert("User ID không đúng định dạng UUID. Hãy lấy User ID trong Supabase Authentication > Users.");
+        alert("User ID không đúng định dạng UUID.");
         return;
       }
-      if (!Array.isArray(fam.editorIds)) fam.editorIds = [];
-      if (!fam.editorIds.includes(userId)) {
-        fam.editorIds.push(userId);
-        saveState();
+      const { error } = await supabaseClient.rpc("set_family_member_role", {
+        p_family_code: fam.code,
+        p_user_id: userId,
+        p_role: "editor"
+      });
+      if (error) {
+        alert("Chưa thể duyệt quyền. Người này cần tham gia gia phả trước bằng mã chia sẻ. Chi tiết: " + error.message);
+        return;
       }
-      document.getElementById("editorMemberCodeInput").value = "";
-      document.getElementById("editorsList").textContent = "User ID được cấp quyền sửa: " + fam.editorIds.join(", ");
+      input.value = "";
+      await refreshFamilyMembers();
+      await loadFamiliesFromCloud();
+      alert("Đã duyệt quyền biên tập viên cho thành viên.");
     }
 
     function getDefaultOrderLabel(gender, index) {
@@ -2911,7 +2988,9 @@
       const noticeEl = document.getElementById("permissionNotice");
 
       if (currentUser) {
-        sessionEl.textContent = `Tài khoản: ${currentUser.name} (${editable ? "Có quyền sửa" : "Chỉ xem"})`;
+        const fam = getActiveFamily();
+        const roleLabel = isFamilyOwner(fam) ? "Chủ sở hữu" : (fam.accessRole === "editor" ? "Biên tập viên" : "Chỉ xem");
+        sessionEl.textContent = `Tài khoản: ${currentUser.name} (${roleLabel})`;
         codeEl.textContent = `Mã: ${currentUser.id}`;
         logoutBtn.classList.remove("hidden");
       } else {
@@ -2920,9 +2999,14 @@
         logoutBtn.classList.add("hidden");
       }
 
+      const fam = getActiveFamily();
       noticeEl.innerHTML = editable
-        ? 'Bạn có quyền <strong>thêm/sửa/xóa</strong>. Con trai ghi vợ cả, vợ kế; con gái ghi chồng / phu quân.'
-        : 'Chế độ <strong>Chỉ xem</strong>. Hãy <strong>Đăng nhập</strong> để chỉnh sửa.';
+        ? (isFamilyOwner(fam)
+          ? 'Bạn là <strong>chủ sở hữu</strong>, có toàn quyền quản lý gia phả và phân quyền thành viên.'
+          : 'Bạn là <strong>biên tập viên</strong>, có quyền thêm/sửa/xóa thành viên và cập nhật thông tin gia phả.')
+        : (currentUser
+          ? 'Bạn đang ở chế độ <strong>chỉ xem</strong>. Chủ sở hữu có thể duyệt nâng quyền biên tập.'
+          : 'Chế độ <strong>khách tham quan</strong> (chỉ xem). Hãy đăng nhập và tham gia gia phả để được cấp quyền xem.');
     }
 
     function renderAll() {
