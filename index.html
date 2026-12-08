@@ -1205,9 +1205,9 @@
         </div>
 
         <div class="field">
-          <label for="editorMemberCodeInput">Cấp quyền sửa qua Mã thành viên (VD: USR-1001)</label>
+          <label for="editorMemberCodeInput">Cấp quyền sửa bằng User ID Supabase của thành viên</label>
           <div style="display:flex; gap:8px;">
-            <input type="text" id="editorMemberCodeInput" placeholder="Nhập Mã thành viên" />
+            <input type="text" id="editorMemberCodeInput" placeholder="Dán User ID (UUID) của tài khoản" />
             <button type="button" class="btn btn-primary btn-sm" onclick="grantEditorPermission()">Cấp quyền</button>
           </div>
         </div>
@@ -1221,8 +1221,8 @@
     // === CẤU HÌNH SUPABASE ===
     // Điền Project URL và anon/public key trong Supabase > Project Settings > API.
     // KHÔNG BAO GIỜ đặt service_role/secret key trong mã HTML công khai.
-    const SUPABASE_URL = "DAN_PROJECT_URL_VAO_DAY";
-    const SUPABASE_ANON_KEY = "DAN_ANON_PUBLIC_KEY_VAO_DAY";
+    const SUPABASE_URL = "https://uzfgttmjtguwxwdglynk.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable__ZvIuPA8jbpzrJxBLIEpgQ_WP-y6oPp";
     let supabaseClient = null;
     let cloudSaveTimer = null;
     let isLoadingCloud = false;
@@ -1263,8 +1263,9 @@
             name: "Dòng Họ Nguyễn Đại Tộc",
             origin: "Làng Cổ Loa, Đông Anh, Hà Nội",
             preface: DEFAULT_PREFACE,
-            ownerEmail: "truongtoc@daiviet.vn",
-            editorCodes: [],
+            ownerEmail: "",
+            ownerId: null,
+            editorIds: [],
             members: [
               {
                 id: "m_1",
@@ -1390,7 +1391,8 @@
           origin: fam.origin || "",
           preface: fam.preface !== undefined ? fam.preface : DEFAULT_PREFACE,
           ownerEmail: fam.ownerEmail || "",
-          editorCodes: Array.isArray(fam.editorCodes) ? fam.editorCodes : [],
+          ownerId: fam.ownerId || null,
+          editorIds: Array.isArray(fam.editorIds) ? fam.editorIds : (Array.isArray(fam.editorCodes) ? fam.editorCodes : []),
           members: normalizeFamilyData(fam.members || [])
         };
       });
@@ -1407,9 +1409,11 @@
     function canEditFamily() {
       const fam = getActiveFamily();
       if (!currentUser) return false;
-      if (fam.ownerEmail && fam.ownerEmail.toLowerCase() === currentUser.email.toLowerCase()) return true;
-      if (Array.isArray(fam.editorCodes) && fam.editorCodes.includes(currentUser.id)) return true;
-      return !fam.ownerEmail;
+      if (fam.ownerId && fam.ownerId === currentUser.id) return true;
+      if (Array.isArray(fam.editorIds) && fam.editorIds.includes(currentUser.id)) return true;
+      // Backward compatibility for local-only data created before owner_id was stored.
+      if (!fam.ownerId && fam.ownerEmail && currentUser.email && fam.ownerEmail.toLowerCase() === currentUser.email.toLowerCase()) return true;
+      return !fam.ownerId && !fam.ownerEmail;
     }
 
     function saveState(broadcast = true) {
@@ -1739,44 +1743,57 @@
       try {
         const { data, error } = await supabaseClient
           .from("families")
-          .select("id, code, name, origin, preface, members, updated_at")
+          .select("id, code, owner_id, name, origin, preface, members, updated_at")
           .order("updated_at", { ascending: false });
         if (error) throw error;
 
-        if (Array.isArray(data) && data.length) {
-          const previousCode = appState.activeFamilyCode;
-          const cloudFamilies = {};
-          data.forEach((row) => {
-            cloudFamilies[row.code] = {
-              code: row.code,
-              name: row.name || "Dòng Họ Chưa Đặt Tên",
-              origin: row.origin || "",
-              preface: row.preface || DEFAULT_PREFACE,
-              ownerEmail: currentUser.email,
-              editorCodes: [],
-              members: normalizeFamilyData(row.members || [])
-            };
+        const previousCode = appState.activeFamilyCode;
+        const localFamilies = { ...(appState.families || {}) };
+        // Keep a recoverable snapshot before any Cloud data is applied locally.
+        const backupKey = STORAGE_KEY + "_BACKUP_" + new Date().toISOString().replace(/[:.]/g, "-");
+        localStorage.setItem(backupKey, JSON.stringify(appState));
+
+        const cloudFamilies = {};
+        (Array.isArray(data) ? data : []).forEach((row) => {
+          const payload = row.members && !Array.isArray(row.members) && typeof row.members === "object"
+            ? row.members : { members: row.members || [], editorIds: [] };
+          cloudFamilies[row.code] = {
+            code: row.code,
+            name: row.name || "Dòng Họ Chưa Đặt Tên",
+            origin: row.origin || "",
+            preface: row.preface || DEFAULT_PREFACE,
+            ownerId: row.owner_id || null,
+            ownerEmail: row.owner_id === currentUser.id ? currentUser.email : "",
+            editorIds: Array.isArray(payload.editorIds) ? payload.editorIds : [],
+            members: normalizeFamilyData(payload.members || [])
+          };
+        });
+
+        // Only migrate local rows that do not already exist in Cloud. Never overwrite a
+        // Cloud row with an older local copy during sign-in.
+        const missingLocalFamilies = Object.values(localFamilies).filter((fam) => !cloudFamilies[fam.code]);
+        if (missingLocalFamilies.length) {
+          missingLocalFamilies.forEach((fam) => {
+            fam.ownerId = fam.ownerId || currentUser.id;
+            fam.ownerEmail = fam.ownerEmail || currentUser.email;
+            cloudFamilies[fam.code] = fam;
           });
+          await saveFamiliesToCloud(missingLocalFamilies);
+        }
+
+        if (Object.keys(cloudFamilies).length) {
           appState.families = cloudFamilies;
-          appState.activeFamilyCode = cloudFamilies[previousCode]
-            ? previousCode : Object.keys(cloudFamilies)[0];
+          appState.activeFamilyCode = cloudFamilies[previousCode] ? previousCode : Object.keys(cloudFamilies)[0];
           appState.collapsedIds = [];
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
           updateSyncBadge("Đã đồng bộ Cloud");
         } else {
-          // Lần đầu dùng Supabase: chuyển dữ liệu gia phả đang có trên thiết bị lên Cloud.
-          const legacyFamilies = Object.values(appState.families || {});
-          if (legacyFamilies.length) {
-            legacyFamilies.forEach((fam) => { fam.ownerEmail = currentUser.email; });
-            await saveFamiliesToCloud(legacyFamilies);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          } else {
-            updateSyncBadge("Cloud chưa có gia phả");
-          }
+          updateSyncBadge("Cloud chưa có gia phả");
         }
       } catch (err) {
         updateSyncBadge("Lỗi tải Cloud");
-        alert("Không tải được dữ liệu gia phả: " + err.message);
+        console.error("Supabase load error:", err);
+        alert("Không tải được dữ liệu gia phả: " + err.message + "\nDữ liệu cục bộ đã được giữ lại.");
       } finally {
         isLoadingCloud = false;
         renderAll();
@@ -1787,11 +1804,15 @@
       if (!supabaseClient || !currentUser || !Array.isArray(families) || !families.length) return;
       const rows = families.map((fam) => ({
         code: fam.code,
-        owner_id: currentUser.id,
+        owner_id: fam.ownerId || currentUser.id,
         name: fam.name || "Dòng Họ Chưa Đặt Tên",
         origin: fam.origin || "",
         preface: fam.preface || DEFAULT_PREFACE,
-        members: normalizeFamilyData(fam.members || []),
+        // Keep the existing members column; wrap metadata alongside the member array.
+        members: {
+          members: normalizeFamilyData(fam.members || []),
+          editorIds: Array.isArray(fam.editorIds) ? fam.editorIds : []
+        },
         updated_at: new Date().toISOString()
       }));
       const { error } = await supabaseClient
@@ -1849,7 +1870,7 @@
         document.getElementById("shareFamilyBox").classList.remove("hidden");
         document.getElementById("shareCodeDisplay").value = fam.code;
         document.getElementById("editorsList").textContent =
-          "Mã được cấp quyền sửa: " + (fam.editorCodes.length ? fam.editorCodes.join(", ") : "Chưa có");
+          "User ID được cấp quyền sửa: " + (fam.editorIds.length ? fam.editorIds.join(", ") : "Chưa có");
       }
       document.getElementById("familyModal").classList.add("open");
     }
@@ -1870,7 +1891,8 @@
         origin: document.getElementById("newFamilyOrigin").value.trim(),
         preface: document.getElementById("newFamilyPreface").value.trim() || DEFAULT_PREFACE,
         ownerEmail: currentUser.email,
-        editorCodes: [],
+        ownerId: currentUser.id,
+        editorIds: [],
         members: [
           {
             id: "m_1",
@@ -1895,20 +1917,31 @@
       renderAll();
     }
 
-    function handleJoinFamily(e) {
+    async function handleJoinFamily(e) {
       e.preventDefault();
-      const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
-      if (!appState.families[code]) {
-        alert("Không tìm thấy mã gia phả này.");
+      if (!currentUser || !supabaseClient) {
+        alert("Vui lòng đăng nhập trước khi tham gia gia phả.");
         return;
       }
-      appState.activeFamilyCode = code;
-      appState.collapsedIds = [];
-      isEditingPrefaceInline = false;
-      isEditingHeaderInline = false;
-      saveState();
-      closeModal("familyModal");
-      renderAll();
+      const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
+      if (!code) return;
+      updateSyncBadge("Đang kiểm tra mã gia phả...");
+      const { error } = await supabaseClient.rpc("join_family_by_code", { p_code: code });
+      if (error) {
+        updateSyncBadge("Không tham gia được");
+        alert("Không thể tham gia gia phả: " + error.message + "\nHãy kiểm tra mã và chạy phần SQL thiết lập chia sẻ đi kèm.");
+        return;
+      }
+      await loadFamiliesFromCloud();
+      if (appState.families[code]) {
+        appState.activeFamilyCode = code;
+        saveState();
+        closeModal("familyModal");
+        renderAll();
+        alert("Đã tham gia gia phả thành công.");
+      } else {
+        alert("Đã gửi yêu cầu tham gia nhưng không tải được gia phả. Hãy kiểm tra chính sách RLS.");
+      }
     }
 
     function copyShareCode() {
@@ -1924,14 +1957,19 @@
         alert("Bạn không có quyền cấp quyền sửa.");
         return;
       }
-      const code = document.getElementById("editorMemberCodeInput").value.trim().toUpperCase();
-      if (!code) return;
-      if (!fam.editorCodes.includes(code)) {
-        fam.editorCodes.push(code);
+      const userId = document.getElementById("editorMemberCodeInput").value.trim();
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (!uuidPattern.test(userId)) {
+        alert("User ID không đúng định dạng UUID. Hãy lấy User ID trong Supabase Authentication > Users.");
+        return;
+      }
+      if (!Array.isArray(fam.editorIds)) fam.editorIds = [];
+      if (!fam.editorIds.includes(userId)) {
+        fam.editorIds.push(userId);
         saveState();
       }
       document.getElementById("editorMemberCodeInput").value = "";
-      document.getElementById("editorsList").textContent = "Mã được cấp quyền sửa: " + fam.editorCodes.join(", ");
+      document.getElementById("editorsList").textContent = "User ID được cấp quyền sửa: " + fam.editorIds.join(", ");
     }
 
     function getDefaultOrderLabel(gender, index) {
@@ -2768,7 +2806,6 @@
       document.getElementById("themeSelect").value = appState.theme || "classic";
       document.getElementById("lineStyleSelect").value = appState.lineStyle || "solid";
       document.documentElement.style.setProperty("--line-style", appState.lineStyle || "solid");
-      document.getElementById("syncEndpointInput").value = appState.syncEndpoint || "";
       applyZoom();
       applyViewModeUI();
       renderSessionBar();
