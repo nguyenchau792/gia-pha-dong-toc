@@ -1815,10 +1815,37 @@
         },
         updated_at: new Date().toISOString()
       }));
-      const { error } = await supabaseClient
+
+      // Do not use upsert here: PostgreSQL evaluates the INSERT policy for an
+      // upsert even when the row already exists. A shared editor is allowed to
+      // UPDATE an existing family but is intentionally not allowed to INSERT
+      // a new family (the INSERT policy is owner-only).
+      const codes = rows.map((row) => row.code);
+      const { data: existingRows, error: lookupError } = await supabaseClient
         .from("families")
-        .upsert(rows, { onConflict: "code" });
-      if (error) throw error;
+        .select("code")
+        .in("code", codes);
+      if (lookupError) throw lookupError;
+      const existingCodes = new Set((existingRows || []).map((row) => row.code));
+
+      for (const row of rows) {
+        if (existingCodes.has(row.code)) {
+          const { data, error } = await supabaseClient
+            .from("families")
+            .update(row)
+            .eq("code", row.code)
+            .select("code");
+          if (error) throw error;
+          if (!data || !data.length) {
+            throw new Error("Không có quyền cập nhật gia phả này hoặc dữ liệu không còn tồn tại. Hãy kiểm tra quyền UPDATE trong RLS.");
+          }
+        } else {
+          const { error } = await supabaseClient
+            .from("families")
+            .insert(row);
+          if (error) throw error;
+        }
+      }
       updateSyncBadge("Đã đồng bộ Cloud");
     }
 
