@@ -1212,6 +1212,12 @@
           </div>
         </div>
         <div id="editorsList" class="muted"></div>
+        <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+        <div class="field">
+          <strong style="color:#b91c1c;">Vùng nguy hiểm</strong>
+          <p class="muted">Xóa vĩnh viễn cây gia phả đang mở và toàn bộ thành viên. Chỉ chủ sở hữu mới được thực hiện.</p>
+          <button type="button" class="btn btn-danger btn-sm" id="deleteFamilyBtn" onclick="deleteActiveFamily()">Xóa gia phả này</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1393,6 +1399,7 @@
           ownerEmail: fam.ownerEmail || "",
           ownerId: fam.ownerId || null,
           editorIds: Array.isArray(fam.editorIds) ? fam.editorIds : (Array.isArray(fam.editorCodes) ? fam.editorCodes : []),
+          isEmptyPlaceholder: fam.isEmptyPlaceholder === true,
           members: normalizeFamilyData(fam.members || [])
         };
       });
@@ -1771,7 +1778,7 @@
 
         // Only migrate local rows that do not already exist in Cloud. Never overwrite a
         // Cloud row with an older local copy during sign-in.
-        const missingLocalFamilies = Object.values(localFamilies).filter((fam) => !cloudFamilies[fam.code]);
+        const missingLocalFamilies = Object.values(localFamilies).filter((fam) => !fam.isEmptyPlaceholder && !cloudFamilies[fam.code]);
         if (missingLocalFamilies.length) {
           missingLocalFamilies.forEach((fam) => {
             fam.ownerId = fam.ownerId || currentUser.id;
@@ -1802,6 +1809,8 @@
 
     async function saveFamiliesToCloud(families) {
       if (!supabaseClient || !currentUser || !Array.isArray(families) || !families.length) return;
+      families = families.filter((fam) => fam && !fam.isEmptyPlaceholder);
+      if (!families.length) return;
       const rows = families.map((fam) => ({
         code: fam.code,
         owner_id: fam.ownerId || currentUser.id,
@@ -1898,6 +1907,11 @@
         document.getElementById("shareCodeDisplay").value = fam.code;
         document.getElementById("editorsList").textContent =
           "User ID được cấp quyền sửa: " + (fam.editorIds.length ? fam.editorIds.join(", ") : "Chưa có");
+        const deleteBtn = document.getElementById("deleteFamilyBtn");
+        const isOwner = !!currentUser && !!fam.ownerId && fam.ownerId === currentUser.id;
+        deleteBtn.disabled = !isOwner;
+        deleteBtn.title = isOwner ? "Xóa vĩnh viễn gia phả đang mở" : "Chỉ chủ sở hữu gia phả mới được xóa";
+        deleteBtn.textContent = isOwner ? "Xóa gia phả này" : "Chỉ chủ sở hữu được xóa";
       }
       document.getElementById("familyModal").classList.add("open");
     }
@@ -1968,6 +1982,89 @@
         alert("Đã tham gia gia phả thành công.");
       } else {
         alert("Đã gửi yêu cầu tham gia nhưng không tải được gia phả. Hãy kiểm tra chính sách RLS.");
+      }
+    }
+
+    async function deleteActiveFamily() {
+      const fam = getActiveFamily();
+      if (!fam) {
+        alert("Không tìm thấy gia phả đang mở.");
+        return;
+      }
+      if (!currentUser || !fam.ownerId || fam.ownerId !== currentUser.id) {
+        alert("Chỉ chủ sở hữu gia phả mới có quyền xóa gia phả.");
+        return;
+      }
+
+      const confirmed = confirm(
+        `Bạn chắc chắn muốn xóa vĩnh viễn gia phả "${fam.name}" (${fam.code})?\\n\\nToàn bộ thành viên và dữ liệu của cây này sẽ bị xóa. Thao tác không thể hoàn tác.`
+      );
+      if (!confirmed) return;
+
+      const typedCode = prompt(`Để xác nhận, hãy nhập chính xác mã gia phả: ${fam.code}`);
+      if (typedCode === null) return;
+      if (typedCode.trim().toUpperCase() !== fam.code.toUpperCase()) {
+        alert("Mã gia phả không khớp. Đã hủy thao tác xóa.");
+        return;
+      }
+
+      const deleteBtn = document.getElementById("deleteFamilyBtn");
+      if (deleteBtn) deleteBtn.disabled = true;
+      if (cloudSaveTimer) {
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = null;
+      }
+
+      try {
+        if (supabaseClient) {
+          updateSyncBadge("Đang xóa gia phả trên Cloud...");
+          const { data, error } = await supabaseClient
+            .from("families")
+            .delete()
+            .eq("code", fam.code)
+            .eq("owner_id", currentUser.id)
+            .select("code");
+          if (error) throw error;
+          if (!data || data.length === 0) {
+            throw new Error("Không xóa được dữ liệu Cloud. Có thể chính sách RLS chưa cho phép chủ sở hữu DELETE.");
+          }
+        }
+
+        delete appState.families[fam.code];
+        const remainingCodes = Object.keys(appState.families);
+        if (remainingCodes.length) {
+          appState.activeFamilyCode = remainingCodes[0];
+        } else {
+          const emptyCode = "GP-EMPTY-" + Date.now().toString(36).toUpperCase();
+          appState.families[emptyCode] = {
+            code: emptyCode,
+            name: "Chưa có gia phả",
+            origin: "",
+            preface: DEFAULT_PREFACE,
+            ownerEmail: currentUser.email || "",
+            ownerId: currentUser.id,
+            editorIds: [],
+            isEmptyPlaceholder: true,
+            members: []
+          };
+          appState.activeFamilyCode = emptyCode;
+        }
+
+        appState.collapsedIds = [];
+        isEditingPrefaceInline = false;
+        isEditingHeaderInline = false;
+        saveState();
+        closeModal("familyModal");
+        resetForm();
+        renderAll();
+        updateSyncBadge("Đã xóa gia phả");
+        alert("Đã xóa gia phả thành công.");
+      } catch (err) {
+        console.error("Delete family error:", err);
+        updateSyncBadge("Lỗi xóa gia phả");
+        alert("Không thể xóa gia phả: " + (err.message || err) +
+          "\\n\\nNếu dữ liệu nằm trên Supabase, hãy kiểm tra chính sách RLS DELETE cho phép owner_id = auth.uid().");
+        if (deleteBtn) deleteBtn.disabled = false;
       }
     }
 
