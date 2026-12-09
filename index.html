@@ -1862,7 +1862,13 @@
         if (existingCodes.has(row.code)) {
           const { data, error } = await supabaseClient
             .from("families")
-            .update(row)
+            .update({
+    name: row.name,
+    origin: row.origin,
+    preface: row.preface,
+    members: row.members,
+    updated_at: row.updated_at
+})
             .eq("code", row.code)
             .select("code");
           if (error) throw error;
