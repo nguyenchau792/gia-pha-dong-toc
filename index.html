@@ -1992,7 +1992,8 @@ function startFamilyRealtime() {
       try {
         await saveFamiliesToCloud(Object.values(appState.families || {}));
       } catch (err) {
-        updateSyncBadge("Lỗi đồng bộ Cloud");
+       
+updateSyncBadge("Lỗi đồng bộ Cloud");
         console.error("Supabase save error:", err);
       }
     }
@@ -2004,8 +2005,9 @@ function startFamilyRealtime() {
       renderAll();
     }
 
-    async function logoutUser()
-    stopFamilyRealtime(); {
+    async function logoutUser() {
+      stopFamilyRealtime();
+
       if (supabaseClient) {
         const { error } = await supabaseClient.auth.signOut();
         if (error) {
@@ -2013,6 +2015,7 @@ function startFamilyRealtime() {
           return;
         }
       }
+
       currentUser = null;
       sessionStorage.removeItem("GP_CURRENT_USER");
       renderAll();
