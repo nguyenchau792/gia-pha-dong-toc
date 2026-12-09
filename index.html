@@ -1234,6 +1234,8 @@
     const SUPABASE_ANON_KEY = "sb_publishable_IAXf9Sb1CLAQL7qpsvThvQ_6Sh_GmYQ";
     let supabaseClient = null;
     let cloudSaveTimer = null;
+    let familyRealtimeChannel = null;
+let realtimeReloadTimer = null;
     let isLoadingCloud = false;
 
     function initSupabaseClient() {
@@ -1749,7 +1751,99 @@
       }
     }
 
-    async function loadFamiliesFromCloud() {
+// =======================================
+// REALTIME SYNC - GIA PHA DAI VIET
+// =======================================
+
+function stopFamilyRealtime() {
+  if (realtimeReloadTimer) {
+    clearTimeout(realtimeReloadTimer);
+    realtimeReloadTimer = null;
+  }
+
+  if (familyRealtimeChannel && supabaseClient) {
+    supabaseClient.removeChannel(familyRealtimeChannel);
+  }
+
+  familyRealtimeChannel = null;
+}
+
+function startFamilyRealtime() {
+  if (!supabaseClient || !currentUser) return;
+
+  // Không tạo nhiều subscription trùng lặp.
+  if (familyRealtimeChannel) return;
+
+  const channelName = "families-realtime-" + currentUser.id;
+
+  const handleFamilyChange = () => {
+    // Gộp nhiều sự kiện liên tiếp thành một lần tải dữ liệu.
+    if (realtimeReloadTimer) {
+      clearTimeout(realtimeReloadTimer);
+    }
+
+    realtimeReloadTimer = setTimeout(async () => {
+      realtimeReloadTimer = null;
+
+      if (!currentUser || !supabaseClient) return;
+
+      // Nếu đang tải Cloud thì đợi xong rồi mới tải lại.
+      if (isLoadingCloud) {
+        handleFamilyChange();
+        return;
+      }
+
+      updateSyncBadge("Có cập nhật mới, đang đồng bộ...");
+
+      try {
+        await loadFamiliesFromCloud({ makeBackup: false });
+        updateSyncBadge("Đã cập nhật Realtime");
+      } catch (err) {
+        console.error("Realtime reload error:", err);
+        updateSyncBadge("Lỗi cập nhật Realtime");
+      }
+    }, 900);
+  };
+
+  familyRealtimeChannel = supabaseClient
+    .channel(channelName)
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "families"
+      },
+      handleFamilyChange
+    )
+    .on(
+      "postgres_changes",
+      {
+        event: "UPDATE",
+        schema: "public",
+        table: "families"
+      },
+      handleFamilyChange
+    )
+    .subscribe((status) => {
+      console.log("Family Realtime status:", status);
+
+      if (status === "SUBSCRIBED") {
+        updateSyncBadge("Đã kết nối Realtime");
+      }
+
+      if (
+        status === "CHANNEL_ERROR" ||
+        status === "TIMED_OUT" ||
+        status === "CLOSED"
+      ) {
+        console.error("Realtime connection:", status);
+        updateSyncBadge("Realtime mất kết nối");
+      }
+    });
+}
+
+  async function loadFamiliesFromCloud(options = {}) {
       if (!supabaseClient || !currentUser) return;
       isLoadingCloud = true;
       updateSyncBadge("Đang tải gia phả từ Cloud...");
@@ -1772,8 +1866,12 @@
         const previousCode = appState.activeFamilyCode;
         const localFamilies = { ...(appState.families || {}) };
         // Keep a recoverable snapshot before any Cloud data is applied locally.
-        const backupKey = STORAGE_KEY + "_BACKUP_" + new Date().toISOString().replace(/[:.]/g, "-");
-        localStorage.setItem(backupKey, JSON.stringify(appState));
+       if (options.makeBackup !== false) {
+  const backupKey = STORAGE_KEY + "_BACKUP_" +
+    new Date().toISOString().replace(/[:.]/g, "-");
+
+  localStorage.setItem(backupKey, JSON.stringify(appState));
+}
 
         const cloudFamilies = {};
         (Array.isArray(data) ? data : []).forEach((row) => {
@@ -1822,9 +1920,13 @@
         console.error("Supabase load error:", err);
         alert("Không tải được dữ liệu gia phả: " + err.message + "\nDữ liệu cục bộ đã được giữ lại.");
       } finally {
-        isLoadingCloud = false;
-        renderAll();
-      }
+  isLoadingCloud = false;
+  renderAll();
+
+  if (currentUser && supabaseClient) {
+    startFamilyRealtime();
+  }
+}
     }
 
     async function saveFamiliesToCloud(families) {
@@ -1902,7 +2004,8 @@
       renderAll();
     }
 
-    async function logoutUser() {
+    async function logoutUser()
+    stopFamilyRealtime(); {
       if (supabaseClient) {
         const { error } = await supabaseClient.auth.signOut();
         if (error) {
