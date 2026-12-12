@@ -3107,7 +3107,8 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
     }
 
     function adjustZoom(delta) {
-      appState.zoom = Math.min(1.5, Math.max(0.6, Number((appState.zoom + delta).toFixed(2))));
+      // Cho phép thu nhỏ từ 10% đến phóng to 150%.
+      appState.zoom = Math.min(1.5, Math.max(0.1, Number((appState.zoom + delta).toFixed(2))));
       applyZoom();
       saveState(false);
     }
