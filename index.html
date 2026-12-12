@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gia Phả Đại Việt - Hệ Thống Tạo & Quản Lý Cây Gia Phả Online</title>
+  <title>Gia Phả Dòng Tộc - Hệ Thống Tạo & Quản Lý Cây Gia Phả Online</title>
   <style>
     :root {
       --bg-page: #f7f3eb;
@@ -822,7 +822,7 @@
   <header class="topbar">
     <div class="brand">
       <div style="display:flex; align-items:center; flex-wrap:wrap;">
-        <h1>GIA PHẢ ĐẠI VIỆT</h1>
+        <h1>GIA PHẢ DÒNG TỘC</h1>
         <span class="sync-pill" id="syncStatus">
           <span class="dot"></span>
           <span>Đã đồng bộ cục bộ</span>
@@ -1012,7 +1012,7 @@
 
       <div class="tree-canvas-wrap" id="treeCanvasWrap">
         <div class="tree-header-banner">
-          <div class="badge" id="familyCodeBadge">Mã: GP-NGUYEN-2026</div>
+          <div class="badge" id="familyCodeBadge">Mã: GP-2026</div>
           <div>
             <h2 id="familyTitle" class="editable-header-item" onclick="handleHeaderItemClick('name')">Dòng Họ Nguyễn Đại Tộc</h2>
           </div>
@@ -1256,12 +1256,12 @@ let realtimeReloadTimer = null;
     const MAX_SPOUSES = 3;
     const ADOPTED_BRANCH_KEY = "__ADOPTED__";
     const DEFAULT_PREFACE = "Cây có cội mới nảy cành xanh ngọn, nước có nguồn mới bể rộng sông sâu.";
-    const STORAGE_KEY = "GIA_PHA_DAI_VIET_V2";
-    const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("gia_pha_dai_viet_sync") : null;
+    const STORAGE_KEY = "GIA_PHA_DONG_TOC";
+    const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("gia_pha_dong_toc_sync") : null;
 
     function createDefaultState() {
       return {
-        activeFamilyCode: "GP-NGUYEN-2026",
+        activeFamilyCode: "GP-2026",
         theme: "classic",
         lineStyle: "solid",
         zoom: 1,
@@ -1269,10 +1269,10 @@ let realtimeReloadTimer = null;
         collapsedIds: [],
         syncEndpoint: "",
         families: {
-          "GP-NGUYEN-2026": {
-            code: "GP-NGUYEN-2026",
+          "GP-2026": {
+            code: "GP-2026",
             name: "Dòng Họ Nguyễn Đại Tộc",
-            origin: "Làng Cổ Loa, Đông Anh, Hà Nội",
+            origin: "Lê xá, Đào Viên, Quế Võ, Bắc Ninh, Việt Nam",
             preface: DEFAULT_PREFACE,
             ownerEmail: "",
             ownerId: null,
