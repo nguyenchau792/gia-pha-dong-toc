@@ -1825,6 +1825,15 @@ function startFamilyRealtime() {
       },
       handleFamilyChange
     )
+    .on(
+      "postgres_changes",
+      {
+        event: "DELETE",
+        schema: "public",
+        table: "families"
+      },
+      handleFamilyChange
+    )
     .subscribe((status) => {
       console.log("Family Realtime status:", status);
 
@@ -1891,19 +1900,22 @@ function startFamilyRealtime() {
           };
         });
 
-        // Only migrate local rows that do not already exist in Cloud. Never overwrite a
-        // Cloud row with an older local copy during sign-in.
-        const missingLocalFamilies = Object.values(localFamilies).filter((fam) =>
-          !fam.isEmptyPlaceholder && !cloudFamilies[fam.code] && (!fam.ownerId || fam.ownerId === currentUser.id)
-        );
-        if (missingLocalFamilies.length) {
-          missingLocalFamilies.forEach((fam) => {
-            fam.ownerId = fam.ownerId || currentUser.id;
-            fam.accessRole = "owner";
-            fam.ownerEmail = fam.ownerEmail || currentUser.email;
-            cloudFamilies[fam.code] = fam;
-          });
-          await saveFamiliesToCloud(missingLocalFamilies);
+        // Local-to-Cloud migration is deliberately opt-in. Automatically copying
+        // every local row missing from Cloud can resurrect a family that an owner
+        // intentionally deleted on another device.
+        if (options.migrateLocal === true) {
+          const missingLocalFamilies = Object.values(localFamilies).filter((fam) =>
+            !fam.isEmptyPlaceholder && !cloudFamilies[fam.code] && (!fam.ownerId || fam.ownerId === currentUser.id)
+          );
+          if (missingLocalFamilies.length) {
+            missingLocalFamilies.forEach((fam) => {
+              fam.ownerId = fam.ownerId || currentUser.id;
+              fam.accessRole = "owner";
+              fam.ownerEmail = fam.ownerEmail || currentUser.email;
+              cloudFamilies[fam.code] = fam;
+            });
+            await saveFamiliesToCloud(missingLocalFamilies);
+          }
         }
 
         if (Object.keys(cloudFamilies).length) {
@@ -1913,6 +1925,26 @@ function startFamilyRealtime() {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
           updateSyncBadge("Đã đồng bộ Cloud");
         } else {
+          // An empty Cloud result is authoritative. Do not keep/re-upload stale
+          // local rows; the pre-sync snapshot above remains available for recovery.
+          const emptyCode = "GP-EMPTY-" + Date.now().toString(36).toUpperCase();
+          appState.families = {
+            [emptyCode]: {
+              code: emptyCode,
+              name: "Chưa có gia phả",
+              origin: "",
+              preface: DEFAULT_PREFACE,
+              ownerEmail: currentUser.email || "",
+              ownerId: currentUser.id,
+              accessRole: "owner",
+              editorIds: [],
+              isEmptyPlaceholder: true,
+              members: []
+            }
+          };
+          appState.activeFamilyCode = emptyCode;
+          appState.collapsedIds = [];
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
           updateSyncBadge("Cloud chưa có gia phả");
         }
       } catch (err) {
@@ -2153,22 +2185,21 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
       }
 
       try {
-        if (supabaseClient) {
-          updateSyncBadge("Đang xóa gia phả trên Cloud...");
-         const { data, error } = await supabaseClient
-  .from("families")
-  .update({
-    name: row.name,
-    origin: row.origin,
-    preface: row.preface,
-    members: row.members,
-    updated_at: row.updated_at
-  })
-  .eq("code", row.code)
-  .select("code");
-          if (!data || data.length === 0) {
-            throw new Error("Không xóa được dữ liệu Cloud. Có thể chính sách RLS chưa cho phép chủ sở hữu DELETE.");
-          }
+        if (!supabaseClient) {
+          throw new Error("Chưa kết nối Supabase. Không thể xóa gia phả trên Cloud.");
+        }
+
+        updateSyncBadge("Đang xóa gia phả trên Cloud...");
+        const { data, error } = await supabaseClient
+          .from("families")
+          .delete()
+          .eq("code", fam.code)
+          .eq("owner_id", currentUser.id)
+          .select("code");
+
+        if (error) throw error;
+        if (!data || data.length === 0) {
+          throw new Error("Không xóa được gia phả. Hãy kiểm tra mã gia phả và chính sách RLS DELETE cho chủ sở hữu.");
         }
 
         delete appState.families[fam.code];
