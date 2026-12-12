@@ -1397,7 +1397,9 @@ let realtimeReloadTimer = null;
       Object.keys(merged.families).forEach((code) => {
         const fam = merged.families[code];
         merged.families[code] = {
+          id: fam.id || null,
           code: fam.code || code,
+          accessRole: fam.accessRole || null,
           name: fam.name || "Dòng Họ Chưa Đặt Tên",
           origin: fam.origin || "",
           preface: fam.preface !== undefined ? fam.preface : DEFAULT_PREFACE,
@@ -1947,10 +1949,12 @@ function startFamilyRealtime() {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
           updateSyncBadge("Cloud chưa có gia phả");
         }
+        return true;
       } catch (err) {
         updateSyncBadge("Lỗi tải Cloud");
         console.error("Supabase load error:", err);
         alert("Không tải được dữ liệu gia phả: " + err.message + "\nDữ liệu cục bộ đã được giữ lại.");
+        return false;
       } finally {
   isLoadingCloud = false;
   renderAll();
@@ -2030,11 +2034,20 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
       }
     }
 
-    function useGuestMode() {
+    async function useGuestMode() {
+      stopFamilyRealtime();
+      if (supabaseClient) {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) {
+          alert("Không thể chuyển sang chế độ khách: " + error.message);
+          return;
+        }
+      }
       currentUser = null;
       sessionStorage.removeItem("GP_CURRENT_USER");
       closeModal("authModal");
       renderAll();
+      updateSyncBadge("Đang ở chế độ khách");
     }
 
     async function logoutUser() {
@@ -2084,7 +2097,7 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
       document.getElementById("familyModal").classList.add("open");
     }
 
-    function handleCreateFamily(e) {
+    async function handleCreateFamily(e) {
       e.preventDefault();
       if (!currentUser) {
         alert("Vui lòng đăng nhập trước khi tạo cây mới.");
@@ -2094,7 +2107,15 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
       }
       const name = document.getElementById("newFamilyName").value.trim();
       const code = (document.getElementById("newFamilyCode").value.trim() || "GP-" + Date.now().toString().slice(-6)).toUpperCase();
-      appState.families[code] = {
+      if (!name || !document.getElementById("newFounderName").value.trim()) {
+        alert("Vui lòng nhập tên dòng họ và họ tên Thủy Tổ.");
+        return;
+      }
+      if (appState.families[code]) {
+        alert("Mã gia phả này đã tồn tại trong danh sách hiện tại. Vui lòng chọn mã khác.");
+        return;
+      }
+      const newFamily = {
         code,
         name,
         origin: document.getElementById("newFamilyOrigin").value.trim(),
@@ -2118,6 +2139,15 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
           }
         ]
       };
+      try {
+        updateSyncBadge("Đang tạo gia phả trên Cloud...");
+        await saveFamiliesToCloud([newFamily]);
+      } catch (err) {
+        updateSyncBadge("Không tạo được gia phả");
+        alert("Không thể tạo gia phả: " + (err.message || err) + "\nMã có thể đã được sử dụng hoặc bạn chưa có quyền INSERT trong Supabase.");
+        return;
+      }
+      appState.families[code] = newFamily;
       appState.activeFamilyCode = code;
       appState.collapsedIds = [];
       isEditingPrefaceInline = false;
@@ -2142,8 +2172,8 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
         alert("Không thể tham gia gia phả: " + error.message + "\nHãy kiểm tra mã và chạy phần SQL thiết lập chia sẻ đi kèm.");
         return;
       }
-      await loadFamiliesFromCloud();
-      if (appState.families[code]) {
+      const loaded = await loadFamiliesFromCloud();
+      if (loaded && appState.families[code]) {
         appState.activeFamilyCode = code;
         saveState();
         closeModal("familyModal");
@@ -2166,7 +2196,7 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
       }
 
       const confirmed = confirm(
-        `Bạn chắc chắn muốn xóa vĩnh viễn gia phả "${fam.name}" (${fam.code})?\\n\\nToàn bộ thành viên và dữ liệu của cây này sẽ bị xóa. Thao tác không thể hoàn tác.`
+        `Bạn chắc chắn muốn xóa vĩnh viễn gia phả "${fam.name}" (${fam.code})?\n\nToàn bộ thành viên và dữ liệu của cây này sẽ bị xóa. Thao tác không thể hoàn tác.`
       );
       if (!confirmed) return;
 
@@ -2236,7 +2266,7 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
         console.error("Delete family error:", err);
         updateSyncBadge("Lỗi xóa gia phả");
         alert("Không thể xóa gia phả: " + (err.message || err) +
-          "\\n\\nNếu dữ liệu nằm trên Supabase, hãy kiểm tra chính sách RLS DELETE cho phép owner_id = auth.uid().");
+          "\n\nNếu dữ liệu nằm trên Supabase, hãy kiểm tra chính sách RLS DELETE cho phép owner_id = auth.uid().");
         if (deleteBtn) deleteBtn.disabled = false;
       }
     }
@@ -2265,8 +2295,8 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
       list.innerHTML = data.map((member) => {
         const roleLabel = member.role === "editor" ? "Biên tập viên" : "Chỉ xem";
         const action = member.role === "editor"
-          ? `<button type="button" class="btn btn-light btn-sm" onclick="setFamilyMemberRole('${escapeAttr(member.user_id)}','viewer')">Hạ về chỉ xem</button>`
-          : `<button type="button" class="btn btn-primary btn-sm" onclick="setFamilyMemberRole('${escapeAttr(member.user_id)}','editor')">Duyệt sửa</button>`;
+          ? `<button type="button" class="btn btn-light btn-sm" onclick="setFamilyMemberRole(${jsArg(member.user_id)},'viewer')">Hạ về chỉ xem</button>`
+          : `<button type="button" class="btn btn-primary btn-sm" onclick="setFamilyMemberRole(${jsArg(member.user_id)},'editor')">Duyệt sửa</button>`;
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);"><span><strong>${roleLabel}</strong><br><small>${escapeHtml(member.user_id)}</small></span>${action}</div>`;
       }).join("");
     }
@@ -2532,6 +2562,23 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
 
       const parentVal = document.getElementById("parentId").value || null;
       const otherParentVal = parentVal ? (document.getElementById("otherParentId").value || ADOPTED_BRANCH_KEY) : null;
+      if (parentVal && !fam.members.some((m) => m.id === parentVal)) {
+        alert("Không tìm thấy cha/mẹ đã chọn. Vui lòng chọn lại.");
+        return;
+      }
+      if (editingId && parentVal) {
+        const byId = new Map(fam.members.map((m) => [m.id, m]));
+        let cursor = parentVal;
+        const seen = new Set();
+        while (cursor && byId.has(cursor) && !seen.has(cursor)) {
+          if (cursor === editingId) {
+            alert("Không thể chọn hậu duệ làm cha/mẹ vì sẽ tạo vòng lặp trong cây gia phả.");
+            return;
+          }
+          seen.add(cursor);
+          cursor = byId.get(cursor).parentId;
+        }
+      }
 
       const memberObj = {
         id: editingId || "m_" + Date.now(),
@@ -2744,7 +2791,7 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
             : "";
 
         const addKidBtn = editable
-          ? `<div class="card-actions"><button type="button" class="btn btn-light btn-sm" onclick="addChildForMember('${ownerMember.id}', '${sp.id}')">+ Con</button></div>`
+          ? `<div class="card-actions"><button type="button" class="btn btn-light btn-sm" onclick="addChildForMember(${jsArg(ownerMember.id)}, ${jsArg(sp.id)})">+ Con</button></div>`
           : "";
 
         unit.innerHTML = `
@@ -2808,13 +2855,13 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
             : "";
 
         const toggleBtn = hasKids
-          ? `<button type="button" class="btn btn-light btn-sm" onclick="toggleBranch('${member.id}')">${isCollapsed ? `+ Nhánh (${allKids.length})` : "− Thu gọn"}</button>`
+          ? `<button type="button" class="btn btn-light btn-sm" onclick="toggleBranch(${jsArg(member.id)})">${isCollapsed ? `+ Nhánh (${allKids.length})` : "− Thu gọn"}</button>`
           : "";
 
         const editBtns = editable
-          ? `<button type="button" class="btn btn-light btn-sm" onclick="addChildForMember('${member.id}', '${ADOPTED_BRANCH_KEY}')">+ Con nuôi</button>
-             <button type="button" class="btn btn-light btn-sm" onclick="editMember('${member.id}')">Sửa</button>
-             <button type="button" class="btn btn-danger btn-sm" onclick="deleteMember('${member.id}')">Xóa</button>`
+          ? `<button type="button" class="btn btn-light btn-sm" onclick="addChildForMember(${jsArg(member.id)}, ${jsArg(ADOPTED_BRANCH_KEY)})">+ Con nuôi</button>
+             <button type="button" class="btn btn-light btn-sm" onclick="editMember(${jsArg(member.id)})">Sửa</button>
+             <button type="button" class="btn btn-danger btn-sm" onclick="deleteMember(${jsArg(member.id)})">Xóa</button>`
           : "";
 
         const actionsHtml = toggleBtn || editBtns ? `<div class="card-actions">${toggleBtn}${editBtns}</div>` : "";
@@ -2965,9 +3012,9 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
 
           const actHtml = editable
             ? `<div class="card-actions">
-                <button class="btn btn-light btn-sm" onclick="addChildForMember('${m.id}')">+ Con</button>
-                <button class="btn btn-light btn-sm" onclick="editMember('${m.id}')">Sửa</button>
-                <button class="btn btn-danger btn-sm" onclick="deleteMember('${m.id}')">Xóa</button>
+                <button class="btn btn-light btn-sm" onclick="addChildForMember(${jsArg(m.id)})">+ Con</button>
+                <button class="btn btn-light btn-sm" onclick="editMember(${jsArg(m.id)})">Sửa</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteMember(${jsArg(m.id)})">Xóa</button>
               </div>`
             : "";
 
@@ -3094,6 +3141,11 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
     }
 
     function handleImportJSON(event) {
+      if (!canEditFamily()) {
+        alert("Bạn cần đăng nhập bằng tài khoản có quyền biên tập gia phả để nhập dữ liệu.");
+        event.target.value = "";
+        return;
+      }
       const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
@@ -3101,12 +3153,17 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
         try {
           const parsed = JSON.parse(e.target.result);
           const fam = getActiveFamily();
+          const importedMembers = Array.isArray(parsed?.members)
+            ? parsed.members
+            : parsed?.family?.members;
+          if (!Array.isArray(importedMembers)) throw new Error("Thiếu danh sách thành viên.");
+          const normalizedMembers = normalizeFamilyData(importedMembers);
           if (parsed?.family?.name) {
             fam.name = parsed.family.name;
             fam.origin = parsed.family.origin || fam.origin;
             fam.preface = parsed.family.preface || fam.preface || DEFAULT_PREFACE;
           }
-          fam.members = normalizeFamilyData(parsed);
+          fam.members = normalizedMembers;
           appState.collapsedIds = [];
           isEditingPrefaceInline = false;
           isEditingHeaderInline = false;
@@ -3179,6 +3236,11 @@ updateSyncBadge("Lỗi đồng bộ Cloud");
 
     function escapeAttr(str) {
       return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    // Safe for embedding a string argument in an HTML inline-handler attribute.
+    function jsArg(value) {
+      return escapeHtml(JSON.stringify(String(value ?? "")));
     }
 
     renderAll();
