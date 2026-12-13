@@ -1,198 +1,3251 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
-<title>Gia Phả Dòng Tộc</title>
-<meta name="claude:search" content="Ứng dụng gia phả trên điện thoại: tạo cây gia phả dòng họ, thêm thành viên, vợ/chồng, xem theo đời, sao lưu JSON. Dữ liệu lưu ngay trên máy. Giống các app family tree.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#7a1f1f">
-<meta name="mobile-web-app-capable" content="yes">
-<style>
-:root{--bg:#f3f4f1;--sf:#fff;--tx:#201c1a;--mu:#6b6560;--ac:#7a1f1f;--gd:#a87b2a;--ln:#b9b3a8;--bd:#dedad2;--fm:#e9eef6;--fm2:#f8ecef;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171514;--sf:#221f1d;--tx:#efeae3;--mu:#a39c93;--ln:#5a544d;--bd:#38332f;--gd:#d3a65a;--fm:#1f2733;--fm2:#33202a}}
-:root[data-theme="dark"]{--bg:#171514;--sf:#221f1d;--tx:#efeae3;--mu:#a39c93;--ln:#5a544d;--bd:#38332f;--gd:#d3a65a;--fm:#1f2733;--fm2:#33202a}
-html[data-skin="blue"]{--ac:#26406b;--gd:#5b7fb3}
-html[data-skin="jade"]{--ac:#1f5e52;--gd:#a87b2a}
-*{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Roboto",sans-serif;padding-bottom:90px}
-h1,h2,.serif{font-family:"Noto Serif",Georgia,"Times New Roman",serif}
-header{background:var(--ac);color:#fff;padding:18px 16px 14px;text-align:center}
-header h1{margin:0;font-size:22px;letter-spacing:.04em;font-weight:700}
-header .hm{font-size:13px;opacity:.85;margin-top:2px}
-header .pre{font-family:Georgia,serif;font-style:italic;font-size:14px;margin:10px auto 0;max-width:34em;opacity:.95}
-header button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:2px 6px}
-nav{display:flex;position:sticky;top:env(safe-area-inset-top,0px);background:var(--sf);border-bottom:1px solid var(--bd);z-index:5}
-nav button{flex:1;padding:13px 4px;border:0;background:none;color:var(--mu);font:600 15px inherit;font-family:inherit;border-bottom:3px solid transparent}
-nav button.on{color:var(--ac);border-color:var(--ac)}
-main{padding:12px}
-.bar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--mu);font-size:14px}
-.btn{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:10px;padding:9px 14px;font:inherit;font-size:14px}
-.btn.p{background:var(--ac);border-color:var(--ac);color:#fff}
-.btn.d{color:#b3261e;border-color:#b3261e}
-.t ul{list-style:none;margin:0;padding:0}
-.t ul ul{margin-left:12px;padding-left:14px;border-left:2px solid var(--ln)}
-.dash .t ul ul{border-left-style:dashed}
-.t li{position:relative;margin:8px 0}
-.t ul ul>li::before{content:"";position:absolute;left:-14px;top:24px;width:14px;border-top:2px solid var(--ln)}
-.dash .t ul ul>li::before{border-top-style:dashed}
-.row{display:flex;align-items:stretch;gap:6px}
-.tg{width:30px;flex:none;border:1px solid var(--bd);background:var(--sf);border-radius:8px;color:var(--mu);font-size:13px}
-.card{flex:1;text-align:left;background:var(--fm);border:1px solid var(--bd);border-left:5px solid #4a6fa5;border-radius:10px;padding:8px 11px;color:var(--tx);font:inherit}
-.card.f{background:var(--fm2);border-left-color:#b5486a}
-.card b{display:block;font-family:Georgia,serif;font-size:16px}
-.card small{display:block;color:var(--mu);font-size:12.5px;line-height:1.4}
-.card .g{color:var(--gd);font-weight:700}
-.empty{text-align:center;color:var(--mu);padding:48px 20px}
-.gen{margin:16px 0 6px;font:700 15px Georgia,serif;color:var(--ac)}
-.gl{background:var(--sf);border:1px solid var(--bd);border-radius:12px;overflow:hidden}
-.gl button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bd);background:none;padding:10px 12px;color:var(--tx);font:inherit}
-.gl button:last-child{border:0}
-.gl small{color:var(--mu);display:block}
-.fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--gd);color:#fff;border:0;border-radius:28px;padding:14px 20px;font:700 15px inherit;font-family:inherit;box-shadow:0 4px 14px #0004;z-index:6}
-dialog{border:0;border-radius:16px;padding:16px;width:min(94vw,480px);max-height:90vh;background:var(--sf);color:var(--tx);overflow:auto}
-dialog::backdrop{background:#0008}
-dialog h2{margin:0 0 10px;font-size:19px}
-label{display:block;font-size:13px;color:var(--mu);margin:10px 0 3px}
-input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.acts .btn{flex:1;min-width:30%}
-.sp{display:flex;gap:6px;margin-bottom:6px}
-.sp button{flex:none}
-.set{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
-.set h3{margin:0 0 6px;font-size:16px}
-.chk{display:flex;gap:10px;align-items:center;margin:8px 0;font-size:15px;color:var(--tx)}
-.chk input{width:20px;height:20px}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;z-index:20}
-.dt{white-space:pre-wrap;font-size:14px;color:var(--mu)}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gia Phả Dòng Tộc - Hệ Thống Tạo & Quản Lý Cây Gia Phả Online</title>
+  <style>
+    :root {
+      --bg-page: #f7f3eb;
+      --bg-card: #ffffff;
+      --bg-subtle: #fcfaf5;
+      --text-main: #231f20;
+      --text-muted: #6b625b;
+      --primary: #8b1e1e;
+      --primary-hover: #6e1515;
+      --accent: #c59b27;
+      --border: #e5dccb;
+      --line-color: #9e7b4f;
+      --line-style: solid;
+      --shadow: 0 6px 18px rgba(40, 25, 10, 0.07);
+      --radius: 12px;
+    }
+
+    body[data-theme="modern"] {
+      --bg-page: #f3f5f8;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --accent: #0ea5e9;
+      --border: #dbe2ea;
+      --line-color: #64748b;
+      --shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    body[data-theme="jade"] {
+      --bg-page: #eff6f4;
+      --bg-card: #ffffff;
+      --bg-subtle: #f6fbf9;
+      --text-main: #132a26;
+      --text-muted: #4b6b64;
+      --primary: #0f6e5c;
+      --primary-hover: #0a5244;
+      --accent: #34a08a;
+      --border: #cbe2dc;
+      --line-color: #2f8574;
+      --shadow: 0 6px 16px rgba(15, 110, 92, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 20px;
+      border-bottom: 3px solid var(--accent);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.4px;
+    }
+
+    .brand .sub {
+      font-size: 12px;
+      opacity: 0.92;
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      margin-left: 8px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.24); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-light {
+      background: #fff;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .btn-light:hover:not(:disabled) { background: var(--bg-subtle); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: 1px solid var(--primary);
+    }
+
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-danger {
+      background: #fff5f5;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 16px auto;
+      padding: 0 16px 36px;
+    }
+
+    .steps-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .step-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+
+    .step-card.active { border-color: var(--primary); }
+
+    .step-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+    }
+
+    .step-title { font-weight: 600; font-size: 13px; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1020px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .panel h2, .panel h3 {
+      margin: 0 0 8px;
+      color: var(--primary);
+    }
+
+    .muted { color: var(--text-muted); font-size: 13px; }
+
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text-main);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .spouse-box {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .spouse-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .spouse-order-actions {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .tree-canvas-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-height: 520px;
+      max-width: 100%;
+      overflow-x: auto;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+
+    .tree-header-banner {
+      text-align: center;
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+    }
+
+    .editable-header-item {
+      display: inline-block;
+      border-radius: 8px;
+      padding: 2px 8px;
+      transition: background-color 0.15s ease, outline-color 0.15s ease;
+    }
+
+    .editable-header-item.can-edit-hover {
+      cursor: pointer;
+    }
+
+    .editable-header-item.can-edit-hover:hover {
+      background: var(--bg-subtle);
+      outline: 1px dashed var(--accent);
+    }
+
+    .tree-header-banner h2 {
+      margin: 6px 0 2px;
+      color: var(--primary);
+      font-size: 23px;
+      letter-spacing: 0.3px;
+    }
+
+    .inline-header-editor {
+      max-width: 640px;
+      margin: 10px auto 0;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--primary);
+      border-radius: 10px;
+      padding: 12px 14px;
+      text-align: left;
+    }
+
+    .inline-header-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 8px;
+    }
+
+    .tree-preface-card {
+      margin: 10px auto 0;
+      max-width: 760px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-right: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 16px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .tree-preface-card.editable-hover {
+      cursor: pointer;
+    }
+
+    .tree-preface-card.editable-hover:hover {
+      border-color: var(--primary);
+      background: #fffdf8;
+    }
+
+    .tree-preface-header {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .tree-preface-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--primary);
+    }
+
+    .tree-preface-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .tree-preface-text {
+      margin: 0;
+      font-size: 14px;
+      font-style: italic;
+      color: var(--text-main);
+      white-space: pre-line;
+    }
+
+    .inline-preface-editor {
+      margin-top: 8px;
+      text-align: left;
+    }
+
+    .inline-preface-editor textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1.5px solid var(--primary);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text-main);
+      resize: vertical;
+    }
+
+    .inline-preface-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 8px;
+    }
+
+    .tree-controls, .lookup-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .lookup-bar { justify-content: flex-start; }
+
+    .lookup-bar input, .lookup-bar select {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text-main);
+    }
+
+    .view-switch {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .view-switch button {
+      border: none;
+      background: transparent;
+      padding: 5px 11px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .view-switch button.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .tree-viewport {
+      transform-origin: top left;
+      padding: 12px 24px 28px;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .tree-root-inner {
+      display: inline-flex;
+      justify-content: flex-start;
+      align-items: flex-start;
+      min-width: 100%;
+    }
+
+    .tree-node-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .couple-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .spouse-unit {
+      display: flex;
+      align-items: center;
+      position: relative;
+    }
+
+    .spouse-unit.left-unit {
+      margin-right: 28px;
+    }
+
+    .spouse-unit.left-unit::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: -28px;
+      width: 28px;
+      height: 0;
+      border-top: 2px var(--line-style) var(--line-color);
+      transform: translateY(-50%);
+    }
+
+    .spouse-unit.right-unit {
+      margin-left: 28px;
+    }
+
+    .spouse-unit.right-unit::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: -28px;
+      width: 28px;
+      height: 0;
+      border-top: 2px var(--line-style) var(--line-color);
+      transform: translateY(-50%);
+    }
+
+    .member-card {
+      min-width: 215px;
+      max-width: 255px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--line-color);
+      border-top: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 9px 11px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+      text-align: left;
+      position: relative;
+      z-index: 2;
+    }
+
+    .member-card.male { border-left: 4px solid #2563eb; }
+    .member-card.female { border-left: 4px solid #db2777; }
+    .member-card.highlight {
+      outline: 2.5px solid var(--accent);
+      background: var(--bg-subtle);
+    }
+
+    .spouse-side-card {
+      min-width: 185px;
+      max-width: 225px;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--line-color);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: left;
+      position: relative;
+      z-index: 2;
+    }
+
+    .member-name {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-main);
+    }
+
+    .member-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .descendants-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      padding-top: 20px;
+    }
+
+    .descendants-stage::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 0;
+      height: 20px;
+      border-left: 2px var(--line-style) var(--line-color);
+      transform: translateX(-50%);
+    }
+
+    .branch-columns {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      position: relative;
+    }
+
+    .branch-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      padding: 18px 12px 0;
+    }
+
+    .branch-group::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 0;
+      height: 18px;
+      border-left: 2px var(--line-style) var(--line-color);
+      transform: translateX(-50%);
+    }
+
+    .branch-group:not(:only-child)::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      height: 0;
+      border-top: 2px var(--line-style) var(--line-color);
+    }
+
+    .branch-group:not(:only-child):first-child::after {
+      left: 50%;
+      right: 0;
+    }
+
+    .branch-group:not(:only-child):last-child::after {
+      left: 0;
+      right: 50%;
+    }
+
+    .branch-group:not(:only-child):not(:first-child):not(:last-child)::after {
+      left: 0;
+      right: 0;
+    }
+
+    .branch-sub-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--line-color);
+      border-radius: 999px;
+      padding: 2px 9px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .branch-sub-tag::after {
+      content: "";
+      position: absolute;
+      bottom: -14px;
+      left: 50%;
+      width: 0;
+      height: 14px;
+      border-left: 2px var(--line-style) var(--line-color);
+      transform: translateX(-50%);
+    }
+
+    .children-row {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      margin-top: 14px;
+      position: relative;
+    }
+
+    .child-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      padding: 16px 8px 0;
+    }
+
+    .child-slot::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 0;
+      height: 16px;
+      border-left: 2px var(--line-style) var(--line-color);
+      transform: translateX(-50%);
+    }
+
+    .child-slot:not(:only-child)::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      height: 0;
+      border-top: 2px var(--line-style) var(--line-color);
+    }
+
+    .child-slot:not(:only-child):first-child::after {
+      left: 50%;
+      right: 0;
+    }
+
+    .child-slot:not(:only-child):last-child::after {
+      left: 0;
+      right: 50%;
+    }
+
+    .child-slot:not(:only-child):not(:first-child):not(:last-child)::after {
+      left: 0;
+      right: 0;
+    }
+
+    .collapsed-hint {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border: 1px solid var(--line-color);
+      border-radius: 999px;
+      padding: 2px 9px;
+      position: relative;
+    }
+
+    .collapsed-hint::before {
+      content: "";
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      width: 0;
+      height: 10px;
+      border-left: 2px var(--line-style) var(--line-color);
+      transform: translateX(-50%);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table.gen-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: var(--bg-card);
+    }
+
+    table.gen-table th, table.gen-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.gen-table th {
+      background: var(--bg-subtle);
+      color: var(--primary);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 7px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      max-width: 520px;
+      width: 100%;
+      padding: 18px;
+      border: 1px solid var(--border);
+      max-height: 90vh;
+      overflow: auto;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .hidden { display: none !important; }
+
+    @media print {
+      .topbar, .steps-bar, .main-grid > div:first-child, .tree-controls, .lookup-bar, .card-actions, .inline-preface-editor, .inline-header-editor, .tree-preface-hint {
+        display: none !important;
+      }
+      .main-grid { display: block; }
+      .tree-canvas-wrap { border: none; box-shadow: none; }
+    }
+  </style>
 </head>
-<body>
-<header>
-<h1 id="hn"></h1>
-<div class="hm" id="hh"></div>
-<div class="pre" id="hp"></div>
-<button onclick="openClan()" aria-label="Sửa thông tin dòng họ">✎ Sửa thông tin dòng họ</button>
-</header>
-<nav>
-<button id="t-tree" onclick="tab('tree')">Sơ đồ cây</button>
-<button id="t-gen" onclick="tab('gen')">Theo đời</button>
-<button id="t-set" onclick="tab('set')">Tùy chỉnh</button>
-</nav>
-<main id="main"></main>
-<button class="fab" onclick="openForm()">+ Thêm thành viên</button>
+<body data-theme="classic">
 
-<dialog id="dForm"></dialog>
-<dialog id="dSheet"></dialog>
-<dialog id="dClan"></dialog>
-<dialog id="dConf"></dialog>
+  <header class="topbar">
+    <div class="brand">
+      <div style="display:flex; align-items:center; flex-wrap:wrap;">
+        <h1>GIA PHẢ DÒNG TỘC</h1>
+        <span class="sync-pill" id="syncStatus">
+          <span class="dot"></span>
+          <span>Đã đồng bộ cục bộ</span>
+        </span>
+      </div>
+      <div class="sub" id="sessionInfo">Chế độ: Khách tham quan • Chưa đăng nhập</div>
+    </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>
-const K='gia-pha-v1';
-const def=()=>({clan:{name:'Nguyễn Đại Tộc',home:'',pre:'Cây có cội mới nảy cành xanh ngọn, nước có nguồn mới bể rộng sông sâu.'},m:[],o:{skin:'red',dash:0,pre:1,gen:1,yr:1,sp:1,role:1}});
-function jget(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
-function jset(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-let ctx=jget('gp-ctx'),sb=null,sess=null,pt=null,sbc=jget('gp-sb')||{};
-const ro=()=>ctx&&ctx.role==='viewer';
-let S=load(),cur='tree',col=new Set();
-function load(){try{const r=localStorage.getItem(ctx?'gp-c-'+ctx.id:K);if(r){const d=JSON.parse(r);if(d&&d.m)return d}}catch(e){}return def()}
-function save(){try{localStorage.setItem(ctx?'gp-c-'+ctx.id:K,JSON.stringify(S))}catch(e){}if(ctx&&!ro())push()}
-const $=id=>document.getElementById(id);
-const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const byId=id=>S.m.find(x=>x.id===id);
-const kids=id=>S.m.filter(x=>(x.pid||null)===id);
-function gen(x){let n=1,s=0;while(x.pid&&s++<200){x=byId(x.pid);if(!x)break;n++}return n}
-function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
-function conf(msg,ok){const d=$('dConf');d.innerHTML=`<h2>${esc(msg)}</h2><div class="acts"><button class="btn" onclick="$('dConf').close()">Hủy</button><button class="btn d" id="cy">Xóa</button></div>`;$('cy').onclick=()=>{d.close();ok()};d.showModal()}
-function skin(){const o=S.o;document.documentElement.dataset.skin=o.skin;document.body.classList.toggle('dash',!!o.dash);$('hn').textContent='Dòng Họ '+S.clan.name;$('hh').textContent=[S.clan.home?'Quê quán: '+S.clan.home:'',ctx?'☁ Mã '+ctx.code+(ro()?' (chỉ xem)':''):''].filter(Boolean).join(' · ');document.querySelector('.fab').style.display=ro()?'none':'';$('hp').textContent=o.pre?S.clan.pre:''}
-function tab(t){cur=t;['tree','gen','set'].forEach(k=>$('t-'+k).classList.toggle('on',k===t));render()}
-function yrs(x){return S.o.yr&&(x.b||x.d)?(x.b||'?')+' – '+(x.d||'nay'):''}
-function card(x){const o=S.o,sp=x.sp&&x.sp.length&&o.sp?(x.g==='f'?'Chồng: ':'Vợ: ')+x.sp.join(', '):'';
-return `<button class="card ${x.g==='f'?'f':''}" onclick="sheet('${x.id}')"><b>${esc(x.name)}</b><small>${o.gen?`<span class="g">Đời ${gen(x)}</span>`:''}${x.role&&o.role?' · '+esc(x.role):''}${yrs(x)?' · '+yrs(x):''}</small>${sp?`<small>${esc(sp)}</small>`:''}</button>`}
-function node(x){const k=kids(x.id),c=col.has(x.id);return `<li><div class="row">${k.length?`<button class="tg" onclick="tg('${x.id}')" aria-label="Thu/mở nhánh">${c?'+':'−'}</button>`:''}${card(x)}</div>${k.length&&!c?`<ul>${k.map(node).join('')}</ul>`:''}</li>`}
-function tg(id){col.has(id)?col.delete(id):col.add(id);render()}
-function render(){skin();const m=$('main');
-if(cur==='tree'){if(!S.m.length){m.innerHTML=`<div class="empty"><p class="serif" style="font-size:18px">Cây gia phả đang trống</p><p>Bắt đầu bằng cách thêm Thủy Tổ (Đời 1).</p><button class="btn p" onclick="openForm()">Thêm Thủy Tổ</button></div>`;return}
-const r=kids(null);m.innerHTML=`<div class="bar"><span>Tổng: ${S.m.length} thành viên</span><span><button class="btn" onclick="all(0)">Mở hết</button> <button class="btn" onclick="all(1)">Thu gọn</button></span></div><div class="t"><ul>${r.map(node).join('')}</ul></div>`}
-else if(cur==='gen'){if(!S.m.length){m.innerHTML='<div class="empty">Chưa có thành viên.</div>';return}
-const g={};S.m.forEach(x=>{(g[gen(x)]=g[gen(x)]||[]).push(x)});
-m.innerHTML=Object.keys(g).sort((a,b)=>a-b).map(n=>`<div class="gen">Đời thứ ${n} (${g[n].length})</div><div class="gl">${g[n].map(x=>`<button onclick="sheet('${x.id}')"><b>${esc(x.name)}</b> ${x.g==='f'?'(nữ)':''}<small>${[x.role,yrs(x),x.pid&&byId(x.pid)?'Con của '+byId(x.pid).name:''].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('')}</div>`).join('')}
-else setView()}
-function all(c){col=new Set(c?S.m.filter(x=>kids(x.id).length).map(x=>x.id):[]);render()}
-function sheet(id){const x=byId(id),d=$('dSheet');
-d.innerHTML=`<h2>${esc(x.name)}</h2><div class="dt">${[`Đời ${gen(x)} · ${x.g==='f'?'Nữ':'Nam'}`,x.role,yrs(x),x.sp&&x.sp.length?(x.g==='f'?'Chồng: ':'Vợ: ')+x.sp.join(', '):'',x.pid&&byId(x.pid)?'Con của '+byId(x.pid).name:'',x.bio].filter(Boolean).map(esc).join('\n')}</div>
-<div class="acts">${ro()?'':`<button class="btn p" onclick="$('dSheet').close();openForm(null,'${id}')">+ Thêm con</button><button class="btn" onclick="$('dSheet').close();openForm('${id}')">Sửa</button><button class="btn d" onclick="del('${id}')">Xóa</button>`}<button class="btn" onclick="$('dSheet').close()">Đóng</button></div>`;d.showModal()}
-function del(id){$('dSheet').close();const n=1+desc(id).length;conf(n>1?`Xóa người này và ${n-1} con cháu?`:'Xóa thành viên này?',()=>{const s=new Set([id,...desc(id)]);S.m=S.m.filter(x=>!s.has(x.id));save();render();toast('Đã xóa')})}
-function desc(id){return kids(id).flatMap(k=>[k.id,...desc(k.id)])}
-function spRow(v){return `<div class="sp"><input class="spi" value="${esc(v||'')}" placeholder="Họ tên"><button class="btn" type="button" onclick="this.parentNode.remove()">✕</button></div>`}
-function addSp(){$('sps').insertAdjacentHTML('beforeend',spRow(''))}
-function openForm(eid,pid){const x=eid?byId(eid):{pid:pid||null,g:'m',sp:[]},d=$('dForm'),ex=eid?new Set([eid,...desc(eid)]):new Set();
-const opts=S.m.filter(y=>!ex.has(y.id)).map(y=>`<option value="${y.id}" ${y.id===x.pid?'selected':''}>${esc(y.name)} (đời ${gen(y)})</option>`).join('');
-d.innerHTML=`<h2>${eid?'Sửa thành viên':'Thêm thành viên'}</h2>
-<label>Con của (cha / mẹ)</label><select id="fp"><option value="">— Không có (Thủy Tổ) —</option>${opts}</select>
-<label>Họ và tên *</label><input id="fn" value="${esc(x.name)}">
-<div class="g2"><div><label>Giới tính</label><select id="fg"><option value="m" ${x.g==='m'?'selected':''}>Nam</option><option value="f" ${x.g==='f'?'selected':''}>Nữ</option></select></div><div><label>Vai trò / thứ bậc</label><input id="fr" value="${esc(x.role)}" placeholder="Trưởng nam…"></div>
-<div><label>Năm sinh</label><input id="fb" inputmode="numeric" value="${esc(x.b)}"></div><div><label>Năm mất</label><input id="fd" inputmode="numeric" value="${esc(x.d)}"></div></div>
-<label>Vợ (cả, kế…) / Chồng</label><div id="sps">${(x.sp||[]).map(spRow).join('')}</div><button class="btn" type="button" onclick="addSp()">+ Thêm vợ / chồng</button>
-<label>Tiểu sử / ghi chú</label><textarea id="fi" rows="3">${esc(x.bio)}</textarea>
-<div class="acts"><button class="btn" onclick="$('dForm').close()">Hủy</button><button class="btn p" onclick="saveM('${eid||''}')">Lưu</button></div>`;d.showModal()}
-function saveM(eid){const name=$('fn').value.trim();if(!name){toast('Cần nhập họ và tên');$('fn').focus();return}
-const r={id:eid||'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),pid:$('fp').value||null,name,g:$('fg').value,role:$('fr').value.trim(),b:$('fb').value.trim(),d:$('fd').value.trim(),bio:$('fi').value.trim(),sp:[...document.querySelectorAll('.spi')].map(i=>i.value.trim()).filter(Boolean)};
-if(eid)S.m[S.m.findIndex(x=>x.id===eid)]=r;else S.m.push(r);
-save();$('dForm').close();if(r.pid)col.delete(r.pid);render();toast('Đã lưu')}
-function openClan(){if(ro()){toast('Bạn chỉ có quyền xem');return}const d=$('dClan');d.innerHTML=`<h2>Thông tin dòng họ</h2><label>Tên dòng họ</label><input id="cn" value="${esc(S.clan.name)}"><label>Quê quán</label><input id="ch" value="${esc(S.clan.home)}"><label>Lời tựa đề</label><textarea id="cp" rows="3">${esc(S.clan.pre)}</textarea><div class="acts"><button class="btn" onclick="$('dClan').close()">Hủy</button><button class="btn p" onclick="saveClan()">Lưu</button></div>`;d.showModal()}
-function saveClan(){const n=$('cn').value.trim();if(!n){toast('Cần nhập tên dòng họ');return}S.clan={name:n,home:$('ch').value.trim(),pre:$('cp').value.trim()};save();$('dClan').close();render()}
-function setView(){const o=S.o,ck=(k,t)=>`<label class="chk"><input type="checkbox" ${o[k]?'checked':''} onchange="opt('${k}',this.checked)">${t}</label>`;
-$('main').innerHTML=cloudCard()+`<div class="set"><h3>Giao diện</h3><label>Chủ đề màu</label><select onchange="opt('skin',this.value)"><option value="red" ${o.skin==='red'?'selected':''}>Cổ điển (đỏ sơn mài)</option><option value="blue" ${o.skin==='blue'?'selected':''}>Hiện đại (xanh chàm)</option><option value="jade" ${o.skin==='jade'?'selected':''}>Xanh ngọc</option></select>
-${ck('dash','Đường nối nét đứt')}${ck('pre','Hiện lời tựa đề')}${ck('gen','Hiện đời thứ')}${ck('yr','Hiện năm sinh – năm mất')}${ck('sp','Hiện vợ / chồng')}${ck('role','Hiện vai trò')}</div>
-<div class="set"><h3>Sao lưu</h3><p style="margin:0 0 8px;color:var(--mu);font-size:14px">Dữ liệu lưu trên máy này. Hãy sao chép bản sao lưu để giữ an toàn hoặc chuyển sang máy khác.</p>
-<textarea id="js" rows="5" placeholder="Dán dữ liệu JSON vào đây để khôi phục"></textarea>
-<div class="acts"><button class="btn p" onclick="expo()">Sao chép dữ liệu</button><button class="btn" onclick="impo()">Khôi phục</button></div></div>
-<div class="set"><h3>Vùng nguy hiểm</h3><button class="btn d" onclick="conf('Xóa toàn bộ gia phả trên máy này?',()=>{S=def();save();col=new Set();render();toast('Đã xóa hết')})">Xóa toàn bộ gia phả</button></div>`}
-function opt(k,v){S.o[k]=v;save();skin();if(cur!=='set')render()}
-function expo(){const t=JSON.stringify(S),e=$('js');e.value=t;e.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}try{if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Đã sao chép'))}catch(x){}toast(ok?'Đã sao chép':'Hãy sao chép nội dung trong ô')}
-function impo(){if(ro())return;try{const d=JSON.parse($('js').value);if(!d||!Array.isArray(d.m)||!d.clan)throw 0;S=Object.assign(def(),d);S.o=Object.assign(def().o,d.o||{});save();col=new Set();render();toast('Đã khôi phục')}catch(e){toast('Dữ liệu không hợp lệ')}}
-const cfgOK=()=>sbc.url&&sbc.key&&window.supabase;
-function init(){if(!cfgOK()||sb)return;sb=supabase.createClient(sbc.url,sbc.key,{auth:{persistSession:true}});
-sb.auth.getSession().then(({data})=>{sess=data.session;if(ctx)pull();if(cur==='set')render()});
-sb.auth.onAuthStateChange((e,s)=>{sess=s;if(cur==='set')render()})}
-function cloudCard(){let h='<div class="set"><h3>Đồng bộ đám mây (Supabase)</h3>';
-if(!window.supabase)return h+'<p>Không tải được thư viện Supabase. Hãy kiểm tra mạng.</p></div>';
-if(!cfgOK())return h+`<label>Project URL</label><input id="su" placeholder="https://xxxx.supabase.co" value="${esc(sbc.url)}"><label>Anon public key</label><input id="sk" value="${esc(sbc.key)}"><div class="acts"><button class="btn p" onclick="saveCfg()">Lưu kết nối</button></div></div>`;
-init();
-if(!sess)return h+`<label>Email</label><input id="se" type="email"><label>Mật khẩu</label><input id="sw" type="password"><div class="acts"><button class="btn p" onclick="auth(0)">Đăng nhập</button><button class="btn" onclick="auth(1)">Đăng ký</button><button class="btn" onclick="resetCfg()">Đổi kết nối</button></div></div>`;
-h+=`<p style="margin:0 0 8px">Tài khoản: <b>${esc(sess.user.email)}</b></p>`;
-if(ctx)h+=`<p style="margin:0 0 8px">Đang mở gia phả đám mây · Mã: <b>${esc(ctx.code)}</b> · Quyền: ${{owner:'Chủ sở hữu',editor:'Biên tập viên',viewer:'Chỉ xem'}[ctx.role]}</p><div class="acts"><button class="btn p" onclick="pull(1)">Đồng bộ ngay</button><button class="btn" onclick="leave()">Về dữ liệu trên máy</button></div>`;
-else h+=`<div class="acts"><button class="btn p" onclick="mk()">Đưa gia phả này lên đám mây</button></div>`;
-h+=`<label>Nhập mã họ để mở</label><div class="sp"><input id="jc" placeholder="GP-XXXXXX"><button class="btn" onclick="join()">Mở</button></div>`;
-if(ctx&&ctx.role==='owner')h+=`<label>Cấp quyền biên tập (dán User ID của họ)</label><div class="sp"><input id="ed"><button class="btn" onclick="addEd()">Thêm</button></div>`;
-return h+`<label>User ID của bạn (gửi cho chủ gia phả để được cấp quyền sửa)</label><input readonly value="${sess.user.id}" onfocus="this.select()"><div class="acts"><button class="btn" onclick="sb.auth.signOut().then(()=>leave())">Đăng xuất</button><button class="btn" onclick="resetCfg()">Đổi kết nối</button></div></div>`}
-function saveCfg(){const u=$('su').value.trim(),k=$('sk').value.trim();if(!/^https:\/\//.test(u)||!k){toast('Nhập URL (https://…) và key');return}sbc={url:u.replace(/\/$/,''),key:k};jset('gp-sb',sbc);render()}
-function resetCfg(){jset('gp-sb',null);sbc={};sb=null;sess=null;leave()}
-async function auth(reg){const e=$('se').value.trim(),p=$('sw').value;if(!e||p.length<6){toast('Nhập email và mật khẩu (từ 6 ký tự)');return}
-const x=reg?await sb.auth.signUp({email:e,password:p}):await sb.auth.signInWithPassword({email:e,password:p});
-if(x.error){toast(x.error.message);return}toast(reg&&!x.data.session?'Hãy mở email để xác nhận tài khoản':'Thành công')}
-function setCtx(c){ctx=c;jset('gp-ctx',c);try{localStorage.setItem('gp-c-'+c.id,JSON.stringify(S))}catch(e){}render()}
-function leave(){ctx=null;jset('gp-ctx',null);S=load();col=new Set();render()}
-async function mk(){const code='GP-'+Math.random().toString(36).slice(2,8).toUpperCase();
-const {data,error}=await sb.from('trees').insert({code,data:S}).select('id,code').single();
-if(error){toast(error.message);return}setCtx({id:data.id,code:data.code,role:'owner'});toast('Đã tạo. Mã họ: '+data.code)}
-async function join(){const c=$('jc').value.trim().toUpperCase();if(!c)return;
-const {data,error}=await sb.rpc('get_tree_by_code',{c});if(error||!data||!data.length){toast('Không tìm thấy mã họ');return}
-const t=data[0];let role='viewer';const q=await sb.from('trees').select('owner').eq('id',t.id).maybeSingle();
-if(q.data)role=q.data.owner===sess.user.id?'owner':'editor';
-S=Object.assign(def(),t.data);S.o=Object.assign(def().o,S.o||{});col=new Set();setCtx({id:t.id,code:t.code,role})}
-async function pull(m){if(!ctx||!sb||pt)return;const {data,error}=await sb.rpc('get_tree_by_code',{c:ctx.code});
-if(error||!data||!data.length){if(m)toast('Không đồng bộ được');return}
-S=Object.assign(def(),data[0].data);S.o=Object.assign(def().o,S.o||{});try{localStorage.setItem('gp-c-'+ctx.id,JSON.stringify(S))}catch(e){}render();if(m)toast('Đã cập nhật')}
-function push(){clearTimeout(pt);const id=ctx.id,d=S;pt=setTimeout(async()=>{pt=null;const {error}=await sb.from('trees').update({data:d,updated_at:new Date().toISOString()}).eq('id',id);toast(error?'Lỗi đồng bộ: '+error.message:'Đã đồng bộ')},1500)}
-async function addEd(){const u=$('ed').value.trim();if(!u)return;const {error}=await sb.from('tree_editors').insert({tree_id:ctx.id,user_id:u});toast(error?error.message:'Đã cấp quyền biên tập')}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx)pull()});
-if(cfgOK())init();
-tab('tree');
-</script>
+    <div class="toolbar">
+      <button class="btn" onclick="openAuthModal('login')">Đăng nhập / Đăng ký</button>
+      <button class="btn" onclick="openFamilyModal('join')">Nhập mã họ</button>
+      <button class="btn" onclick="openFamilyModal('create')">Tạo cây mới</button>
+      <button class="btn" onclick="openFamilyModal('share')">Chia sẻ & Quyền</button>
+      <button class="btn hidden" id="logoutBtn" onclick="logoutUser()">Đăng xuất</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="steps-bar">
+      <div class="step-card active" onclick="openAuthModal('login')">
+        <div class="step-num">Bước 1 - 2</div>
+        <div class="step-title">Tài khoản & Đồng bộ</div>
+      </div>
+      <div class="step-card" onclick="openFamilyModal('create')">
+        <div class="step-num">Bước 3</div>
+        <div class="step-title">Tạo cây gia phả</div>
+      </div>
+      <div class="step-card" onclick="focusMemberForm()">
+        <div class="step-num">Bước 4</div>
+        <div class="step-title">Quản lý thành viên</div>
+      </div>
+      <div class="step-card" onclick="toggleCustomizePanel()">
+        <div class="step-num">Bước 5</div>
+        <div class="step-title">Lời tựa & Tùy chỉnh</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div>
+        <div class="panel" id="familyInfoPanel">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <h3 style="margin:0;">Thông Tin Dòng Họ & Lời Tựa</h3>
+            <button type="button" class="btn btn-light btn-sm" onclick="toggleFamilyMetaEditor()">Sửa lời tựa</button>
+          </div>
+          <p class="muted" id="familyMetaSummary" style="margin:0;">
+            Bấm trực tiếp vào Tên dòng họ, Quê quán hoặc Lời Tựa Đề trên phả đồ để sửa nhanh tại chỗ.
+          </p>
+
+          <form id="familyMetaForm" class="hidden" style="margin-top:10px;" onsubmit="saveFamilyMeta(event)">
+            <div class="field">
+              <label for="editFamilyName">Tên Dòng Họ *</label>
+              <input type="text" id="editFamilyName" required />
+            </div>
+            <div class="field">
+              <label for="editFamilyOrigin">Quê quán</label>
+              <input type="text" id="editFamilyOrigin" />
+            </div>
+            <div class="field">
+              <label for="editFamilyPreface">Lời tựa đề phả đồ</label>
+              <textarea id="editFamilyPreface" rows="3" placeholder="Cây có cội mới nảy cành xanh ngọn, nước có nguồn mới bể rộng sông sâu."></textarea>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="submit" class="btn btn-primary btn-sm">Lưu Lời Tựa</button>
+              <button type="button" class="btn btn-light btn-sm" onclick="toggleFamilyMetaEditor(false)">Đóng</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel" id="memberPanel">
+          <h2 id="formHeading">Thêm Thành Viên Mới</h2>
+          <p class="muted" id="permissionNotice">
+            Con trai ghi vợ cả, vợ kế; con gái ghi chồng hoặc phu quân.
+          </p>
+
+          <form id="memberForm">
+            <input type="hidden" id="memberId" />
+
+            <div class="field">
+              <label for="parentId">Thuộc con của Cha / Mẹ:</label>
+              <select id="parentId" onchange="updateOtherParentOptions()">
+                <option value="">-- Không có (Thủy Tổ / Gốc) --</option>
+              </select>
+            </div>
+
+            <div class="field" id="otherParentWrapper" style="display:none;">
+              <label for="otherParentId">Phân nhánh con:</label>
+              <select id="otherParentId"></select>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="memberName">Họ và Tên *</label>
+                <input type="text" id="memberName" required placeholder="Nguyễn Văn A" />
+              </div>
+              <div class="field">
+                <label for="memberGender">Giới tính</label>
+                <select id="memberGender" onchange="handleGenderChange()">
+                  <option value="male">Nam (Con trai)</option>
+                  <option value="female">Nữ (Con gái)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="memberBirthYear">Năm sinh</label>
+                <input type="text" id="memberBirthYear" placeholder="1920" />
+              </div>
+              <div class="field">
+                <label for="memberDeathYear">Năm mất</label>
+                <input type="text" id="memberDeathYear" placeholder="1995" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="memberRole">Vai trò / Thứ bậc</label>
+              <input type="text" id="memberRole" placeholder="Thủy Tổ, Trưởng nam..." />
+            </div>
+
+            <div class="field">
+              <label for="memberBio">Tiểu sử / Ghi chú</label>
+              <textarea id="memberBio" rows="2" placeholder="Ghi chép ngắn gọn..."></textarea>
+            </div>
+
+            <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;" />
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong id="spousesSectionTitle" style="font-size:13px;">Vợ (Vợ cả - Vợ kế)</strong>
+              <button type="button" class="btn btn-light btn-sm" id="addSpouseBtn" onclick="addSpouseRow()">
+                + Thêm vợ
+              </button>
+            </div>
+
+            <div id="spousesContainer"></div>
+
+            <div style="display:flex; gap:8px; margin-top:12px;">
+              <button type="submit" class="btn btn-primary" id="saveMemberBtn">Lưu Thông Tin</button>
+              <button type="button" class="btn btn-light" onclick="resetForm()">Làm mới</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel" id="customizePanel">
+          <h3>Tùy Chỉnh & Sao Lưu</h3>
+
+          <div class="field">
+            <label for="themeSelect">Chủ đề giao diện</label>
+            <select id="themeSelect" onchange="changeTheme(this.value)">
+              <option value="classic">Cổ Điển Á Đông</option>
+              <option value="modern">Hiện Đại Tối Giản</option>
+              <option value="jade">Xanh Ngọc Trang Nhã</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="lineStyleSelect">Kiểu đường nối</label>
+            <select id="lineStyleSelect" onchange="changeLineStyle(this.value)">
+              <option value="solid">Nét liền</option>
+              <option value="dashed">Nét đứt</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label><input type="checkbox" id="optShowPreface" checked onchange="renderCurrentView()" /> Hiển thị Thẻ Lời Tựa Đề</label>
+            <label><input type="checkbox" id="optShowGen" checked onchange="renderCurrentView()" /> Hiển thị Đời thứ</label>
+            <label><input type="checkbox" id="optShowYears" checked onchange="renderCurrentView()" /> Hiển thị Năm sinh - Năm mất</label>
+            <label><input type="checkbox" id="optShowSpouses" checked onchange="renderCurrentView()" /> Hiển thị Vợ / Chồng (Phu quân)</label>
+            <label><input type="checkbox" id="optShowRole" checked onchange="renderCurrentView()" /> Hiển thị Vai trò</label>
+          </div>
+
+          <div class="field">
+            <label>Đồng bộ dữ liệu</label>
+            <p class="muted">Khi đăng nhập bằng cùng một tài khoản trên thiết bị khác, dữ liệu gia phả sẽ được tải từ Supabase. Mỗi lần lưu, dữ liệu sẽ tự động đồng bộ lên Cloud.</p>
+            <button type="button" class="btn btn-light btn-sm" onclick="loadFamiliesFromCloud()">Đồng bộ ngay</button>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+            <button type="button" class="btn btn-light btn-sm" onclick="exportJSON()">Xuất JSON</button>
+            <label class="btn btn-light btn-sm" style="cursor:pointer;">
+              Nhập JSON
+              <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" onchange="handleImportJSON(event)" />
+            </label>
+            <button type="button" class="btn btn-light btn-sm" onclick="window.print()">In / PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tree-canvas-wrap" id="treeCanvasWrap">
+        <div class="tree-header-banner">
+          <div class="badge" id="familyCodeBadge">Mã: GP-2026</div>
+          <div>
+            <h2 id="familyTitle" class="editable-header-item" onclick="handleHeaderItemClick('name')">Dòng Họ Nguyễn Đại Tộc</h2>
+          </div>
+          <div>
+            <span class="muted editable-header-item" id="familyOrigin" onclick="handleHeaderItemClick('origin')">Quê quán: Lê Xá, Đào Viên, Quế Võ, Bắc Ninh, Việt Nam</span>
+          </div>
+
+          <div class="inline-header-editor hidden" id="inlineHeaderEditor">
+            <div class="grid-2">
+              <div class="field" style="margin-bottom:0;">
+                <label for="inlineFamilyNameInput">Tên Dòng Họ *</label>
+                <input type="text" id="inlineFamilyNameInput" />
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label for="inlineFamilyOriginInput">Quê quán</label>
+                <input type="text" id="inlineFamilyOriginInput" placeholder="Nhập quê quán..." />
+              </div>
+            </div>
+            <div class="inline-header-actions">
+              <button type="button" class="btn btn-light btn-sm" onclick="cancelInlineHeaderEdit()">Hủy</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveInlineHeaderEdit()">Lưu tại chỗ</button>
+            </div>
+          </div>
+
+          <div class="tree-preface-card" id="familyPrefaceCard" onclick="handlePrefaceCardClick(event)">
+            <div class="tree-preface-header">
+              <span class="tree-preface-label">Lời Tựa Đề Gia Phả</span>
+              <span class="tree-preface-hint" id="prefaceEditHint">(Bấm để sửa tại chỗ)</span>
+            </div>
+            <p class="tree-preface-text" id="familyPreface">Cây có cội mới nảy cành xanh ngọn, nước có nguồn mới bể rộng sông sâu.</p>
+
+            <div class="inline-preface-editor hidden" id="inlinePrefaceEditor" onclick="event.stopPropagation()">
+              <textarea id="inlinePrefaceTextarea" rows="3" placeholder="Nhập lời tựa đề gia phả..."></textarea>
+              <div class="inline-preface-actions">
+                <button type="button" class="btn btn-light btn-sm" onclick="cancelInlinePrefaceEdit()">Hủy</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="saveInlinePrefaceEdit()">Lưu tại chỗ</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tree-controls">
+          <div>
+            <strong id="memberCountLabel">Tổng: 0 thành viên</strong>
+            <span class="muted" id="currentUserCode" style="margin-left:10px;"></span>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <div class="view-switch">
+              <button type="button" id="viewTreeBtn" class="active" onclick="switchViewMode('tree')">Sơ đồ cây</button>
+              <button type="button" id="viewListBtn" onclick="switchViewMode('list')">Bảng theo đời</button>
+            </div>
+
+            <div id="scrollQuickControls" style="display:flex; gap:4px; align-items:center;">
+              <button type="button" class="btn btn-light btn-sm" title="Cuộn sang đầu nhánh bên trái" onclick="scrollTreeTo('left')">← Trái</button>
+              <button type="button" class="btn btn-light btn-sm" title="Cuộn về giữa sơ đồ" onclick="scrollTreeTo('center')">Giữa</button>
+              <button type="button" class="btn btn-light btn-sm" title="Cuộn sang đầu nhánh bên phải" onclick="scrollTreeTo('right')">Phải →</button>
+            </div>
+
+            <div id="branchControls" style="display:flex; gap:4px; align-items:center;">
+              <button type="button" class="btn btn-light btn-sm" onclick="expandAllBranches()">Mở hết nhánh</button>
+              <button type="button" class="btn btn-light btn-sm" onclick="collapseAllBranches()">Thu gọn nhánh</button>
+            </div>
+
+            <div id="zoomControls" style="display:flex; gap:4px; align-items:center;">
+              <button class="btn btn-light btn-sm" onclick="adjustZoom(-0.1)">-</button>
+              <span id="zoomLabel" style="font-size:12px; min-width:42px; text-align:center;">100%</span>
+              <button class="btn btn-light btn-sm" onclick="adjustZoom(0.1)">+</button>
+              <button class="btn btn-light btn-sm" onclick="resetZoom()">100%</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lookup-bar">
+          <input type="text" id="searchInput" placeholder="Tìm theo tên..." oninput="renderCurrentView()" style="flex:1; min-width:180px;" />
+          <select id="genFilterSelect" onchange="renderCurrentView()">
+            <option value="all">Tất cả các đời</option>
+          </select>
+          <button type="button" class="btn btn-light btn-sm" onclick="resetLookupFilters()">Xóa lọc</button>
+        </div>
+
+        <div class="tree-viewport" id="treeViewport">
+          <div id="treeRoot" class="tree-root-inner"></div>
+        </div>
+
+        <div id="generationListView" class="hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ĐĂNG KÝ / ĐĂNG NHẬP -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">Tài Khoản Gia Phả</h3>
+        <button class="btn btn-light btn-sm" onclick="closeModal('authModal')">Đóng</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" id="tabLogin" onclick="switchAuthTab('login')">Đăng nhập</button>
+        <button class="tab-btn" id="tabRegister" onclick="switchAuthTab('register')">Đăng ký</button>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="field">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" required placeholder="email đã đăng ký Supabase" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Mật khẩu</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary">Đăng nhập</button>
+        <button type="button" class="btn btn-light" onclick="useGuestMode()">Khách tham quan</button>
+      </form>
+
+      <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+        <div class="field">
+          <label for="regName">Họ và tên *</label>
+          <input type="text" id="regName" required placeholder="Nguyễn Minh Châu" />
+        </div>
+        <div class="field">
+          <label for="regEmail">Email *</label>
+          <input type="email" id="regEmail" required placeholder="chau@example.com" />
+        </div>
+        <div class="field">
+          <label for="regPassword">Mật khẩu *</label>
+          <input type="password" id="regPassword" required minlength="6" placeholder="Ít nhất 6 ký tự" />
+        </div>
+        <button type="submit" class="btn btn-primary">Đăng ký</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL TẠO CÂY / NHẬP MÃ / CHIA SẺ -->
+  <div class="modal-backdrop" id="familyModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 id="familyModalTitle" style="margin:0;">Quản Lý Gia Phả</h3>
+        <button class="btn btn-light btn-sm" onclick="closeModal('familyModal')">Đóng</button>
+      </div>
+
+      <form id="createFamilyForm" class="hidden" onsubmit="handleCreateFamily(event)">
+        <div class="field">
+          <label for="newFamilyName">Tên Dòng Họ *</label>
+          <input type="text" id="newFamilyName" required placeholder="Dòng Họ Trần Tộc" />
+        </div>
+        <div class="field">
+          <label for="newFamilyCode">Mã Gia Phả</label>
+          <input type="text" id="newFamilyCode" placeholder="GP-TRAN-2026" />
+        </div>
+        <div class="field">
+          <label for="newFounderName">Họ tên Thủy Tổ (Đời 1) *</label>
+          <input type="text" id="newFounderName" required placeholder="Trần Văn Thủy Tổ" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="newFounderBirth">Năm sinh</label>
+            <input type="text" id="newFounderBirth" placeholder="1880" />
+          </div>
+          <div class="field">
+            <label for="newFounderDeath">Năm mất</label>
+            <input type="text" id="newFounderDeath" placeholder="1950" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="newFamilyOrigin">Quê quán</label>
+          <input type="text" id="newFamilyOrigin" placeholder="Nam Định" />
+        </div>
+        <div class="field">
+          <label for="newFamilyPreface">Lời tựa đề</label>
+          <textarea id="newFamilyPreface" rows="2" placeholder="Cây có cội mới nảy cành xanh ngọn..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Khởi tạo</button>
+      </form>
+
+      <form id="joinFamilyForm" class="hidden" onsubmit="handleJoinFamily(event)">
+        <div class="field">
+          <label for="joinCodeInput">Mã Gia Phả</label>
+          <input type="text" id="joinCodeInput" required placeholder="GP-NGUYEN-2026" />
+        </div>
+        <button type="submit" class="btn btn-primary">Kết nối</button>
+      </form>
+
+      <div id="shareFamilyBox" class="hidden">
+        <p class="muted">Mã chia sẻ gia phả:</p>
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:12px;">
+          <input type="text" id="shareCodeDisplay" readonly style="flex:1; padding:7px; border:1px solid var(--border); border-radius:8px;" />
+          <button type="button" class="btn btn-light btn-sm" onclick="copyShareCode()">Sao chép</button>
+        </div>
+
+        <div id="ownerMemberControls" class="field hidden">
+          <strong>Quản lý thành viên được chia sẻ</strong>
+          <p class="muted">Người tham gia bằng mã được xem gia phả ngay. Chỉ chủ sở hữu mới có thể nâng quyền biên tập hoặc thu hồi quyền.</p>
+          <div id="familyMembersList" class="muted">Đang tải danh sách thành viên...</div>
+          <label for="editorMemberCodeInput">Nâng thành viên lên biên tập viên bằng User ID</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="editorMemberCodeInput" placeholder="Dán User ID (UUID) của thành viên đã tham gia" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="grantEditorPermission()">Duyệt sửa</button>
+          </div>
+        </div>
+        <div id="sharePermissionHint" class="muted"></div>
+        <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+        <div class="field">
+          <strong style="color:#b91c1c;">Vùng nguy hiểm</strong>
+          <p class="muted">Xóa vĩnh viễn cây gia phả đang mở và toàn bộ thành viên. Chỉ chủ sở hữu mới được thực hiện.</p>
+          <button type="button" class="btn btn-danger btn-sm" id="deleteFamilyBtn" onclick="deleteActiveFamily()">Xóa gia phả này</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // === CẤU HÌNH SUPABASE ===
+    // Điền Project URL và anon/public key trong Supabase > Project Settings > API.
+    // KHÔNG BAO GIỜ đặt service_role/secret key trong mã HTML công khai.
+    const SUPABASE_URL = "https://pboogwvblfkqsnkcmtxo.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_IAXf9Sb1CLAQL7qpsvThvQ_6Sh_GmYQ";
+    let supabaseClient = null;
+    let cloudSaveTimer = null;
+    let familyRealtimeChannel = null;
+let realtimeReloadTimer = null;
+    let isLoadingCloud = false;
+
+    function initSupabaseClient() {
+      const configured =
+        SUPABASE_URL.startsWith("https://") &&
+        !SUPABASE_URL.includes("DAN_PROJECT_URL") &&
+        SUPABASE_ANON_KEY &&
+        !SUPABASE_ANON_KEY.includes("DAN_ANON_PUBLIC_KEY");
+      if (!configured) return false;
+      if (!window.supabase?.createClient) {
+        updateSyncBadge("Không tải được thư viện Supabase");
+        return false;
+      }
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      return true;
+    }
+
+    const MAX_SPOUSES = 3;
+    const ADOPTED_BRANCH_KEY = "__ADOPTED__";
+    const DEFAULT_PREFACE = "Cây có cội mới nảy cành xanh ngọn, nước có nguồn mới bể rộng sông sâu.";
+    const STORAGE_KEY = "GIA_PHA_DONG_TOC";
+    const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("gia_pha_dong_toc_sync") : null;
+
+    function createDefaultState() {
+      return {
+        activeFamilyCode: "GP-2026",
+        theme: "classic",
+        lineStyle: "solid",
+        zoom: 1,
+        viewMode: "tree",
+        collapsedIds: [],
+        syncEndpoint: "",
+        families: {
+          "GP-2026": {
+            code: "GP-2026",
+            name: "Dòng Họ Nguyễn Đại Tộc",
+            origin: "Lê xá, Đào Viên, Quế Võ, Bắc Ninh, Việt Nam",
+            preface: DEFAULT_PREFACE,
+            ownerEmail: "",
+            ownerId: null,
+            editorIds: [],
+            members: [
+              {
+                id: "m_1",
+                name: "Nguyễn Văn A",
+                gender: "male",
+                birthYear: "1920",
+                deathYear: "1995",
+                role: "Thủy Tổ",
+                bio: "",
+                parentId: null,
+                otherParentId: null,
+                spouses: [
+                  { id: "sp_1", name: "Lê Thị B", title: "Vợ cả", birthYear: "1924", deathYear: "2001", note: "" },
+                  { id: "sp_2", name: "Trần Thị C", title: "Vợ kế", birthYear: "1930", deathYear: "2010", note: "" }
+                ]
+              },
+              {
+                id: "m_2",
+                name: "Nguyễn Văn Minh",
+                gender: "male",
+                birthYear: "1948",
+                deathYear: "",
+                role: "Trưởng nam",
+                bio: "",
+                parentId: "m_1",
+                otherParentId: "sp_1",
+                spouses: []
+              },
+              {
+                id: "m_3",
+                name: "Nguyễn Thị Lan",
+                gender: "female",
+                birthYear: "1952",
+                deathYear: "",
+                role: "Ái nữ",
+                bio: "",
+                parentId: "m_1",
+                otherParentId: "sp_1",
+                spouses: [
+                  { id: "sp_3", name: "Phạm Quốc Đạt", title: "Chồng / Phu quân", birthYear: "1950", deathYear: "", note: "" }
+                ]
+              },
+              {
+                id: "m_4",
+                name: "Nguyễn Đức Hùng",
+                gender: "male",
+                birthYear: "1956",
+                deathYear: "",
+                role: "Con bà kế",
+                bio: "",
+                parentId: "m_1",
+                otherParentId: "sp_2",
+                spouses: []
+              }
+            ]
+          }
+        }
+      };
+    }
+
+    let currentUser = null;
+    let appState = loadAppState();
+    let draftSpouses = [];
+    let isEditingPrefaceInline = false;
+    let isEditingHeaderInline = false;
+
+    function loadAppState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return normalizeAppState(JSON.parse(raw));
+      } catch (e) {}
+      const def = createDefaultState();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(def));
+      return def;
+    }
+
+    function normalizeMember(raw) {
+      const spouses = [];
+      if (Array.isArray(raw.spouses)) {
+        raw.spouses.slice(0, MAX_SPOUSES).forEach((s, idx) => {
+          if (s && (s.name || s.birthYear || s.deathYear || s.title || s.note)) {
+            spouses.push({
+              id: s.id || `sp_${raw.id || "m"}_${idx + 1}`,
+              name: s.name || "",
+              title: s.title || "",
+              birthYear: s.birthYear || "",
+              deathYear: s.deathYear || "",
+              note: s.note || ""
+            });
+          }
+        });
+      }
+      return {
+        id: raw.id || "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        name: raw.name || "",
+        gender: raw.gender === "female" ? "female" : "male",
+        birthYear: raw.birthYear || "",
+        deathYear: raw.deathYear || "",
+        role: raw.role || "",
+        bio: raw.bio || "",
+        parentId: raw.parentId || null,
+        otherParentId: raw.otherParentId || null,
+        spouses
+      };
+    }
+
+    function normalizeFamilyData(input) {
+      const list = Array.isArray(input) ? input : Array.isArray(input?.members) ? input.members : [];
+      return list.map(normalizeMember);
+    }
+
+    function normalizeAppState(raw) {
+      const base = createDefaultState();
+      const merged = { ...base, ...(raw || {}) };
+      merged.collapsedIds = Array.isArray(raw?.collapsedIds) ? raw.collapsedIds : [];
+      merged.families = { ...(raw?.families || {}) };
+      if (!Object.keys(merged.families).length) merged.families = base.families;
+      Object.keys(merged.families).forEach((code) => {
+        const fam = merged.families[code];
+        merged.families[code] = {
+          id: fam.id || null,
+          code: fam.code || code,
+          accessRole: fam.accessRole || null,
+          name: fam.name || "Dòng Họ Chưa Đặt Tên",
+          origin: fam.origin || "",
+          preface: fam.preface !== undefined ? fam.preface : DEFAULT_PREFACE,
+          ownerEmail: fam.ownerEmail || "",
+          ownerId: fam.ownerId || null,
+          editorIds: Array.isArray(fam.editorIds) ? fam.editorIds : (Array.isArray(fam.editorCodes) ? fam.editorCodes : []),
+          isEmptyPlaceholder: fam.isEmptyPlaceholder === true,
+          members: normalizeFamilyData(fam.members || [])
+        };
+      });
+      if (!merged.families[merged.activeFamilyCode]) {
+        merged.activeFamilyCode = Object.keys(merged.families)[0];
+      }
+      return merged;
+    }
+
+    function getActiveFamily() {
+      return appState.families[appState.activeFamilyCode];
+    }
+
+    function canEditFamily() {
+      const fam = getActiveFamily();
+      if (!currentUser || !fam) return false;
+      if (fam.ownerId && fam.ownerId === currentUser.id) return true;
+      // The role is loaded from the protected family_memberships table.
+      // Never trust the legacy editorIds JSON field as an authorization source.
+      return fam.accessRole === "editor";
+    }
+
+    function isFamilyOwner(fam = getActiveFamily()) {
+      return !!(currentUser && fam && fam.ownerId && fam.ownerId === currentUser.id);
+    }
+
+    function saveState(broadcast = true) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      if (currentUser && supabaseClient && !isLoadingCloud) {
+        updateSyncBadge("Đang chờ đồng bộ...");
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = setTimeout(flushCloudSave, 650);
+      } else {
+        updateSyncBadge("Đã lưu trên thiết bị");
+      }
+      if (broadcast && channel) channel.postMessage({ type: "STATE_UPDATED", state: appState });
+    }
+
+    function updateSyncBadge(text) {
+      const el = document.getElementById("syncStatus");
+      if (el) el.innerHTML = `<span class="dot"></span><span>${escapeHtml(text)}</span>`;
+    }
+
+    if (channel) {
+      channel.onmessage = (ev) => {
+        if (ev.data?.type === "STATE_UPDATED") {
+          appState = normalizeAppState(ev.data.state);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          isEditingPrefaceInline = false;
+          isEditingHeaderInline = false;
+          renderAll();
+          updateSyncBadge("Đã đồng bộ tab khác");
+        }
+      };
+    }
+
+    // --- CUỘN NHANH SANG TRÁI, GIỮA, PHẢI ---
+    function scrollTreeTo(pos) {
+      const wrap = document.getElementById("treeCanvasWrap");
+      if (!wrap) return;
+      const maxScrollLeft = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
+      if (pos === "left") {
+        wrap.scrollLeft = 0;
+      } else if (pos === "right") {
+        wrap.scrollLeft = maxScrollLeft;
+      } else {
+        wrap.scrollLeft = maxScrollLeft / 2;
+      }
+    }
+
+    // --- BẤM TRỰC TIẾP VÀO TÊN DÒNG HỌ & QUÊ QUÁN ĐỂ SỬA TẠI CHỖ ---
+    function handleHeaderItemClick(focusField) {
+      if (isEditingHeaderInline) return;
+      if (!canEditFamily()) {
+        alert("Bạn đang ở chế độ xem. Hãy đăng nhập tài khoản có quyền sửa để chỉnh Tên dòng họ hoặc Quê quán.");
+        return;
+      }
+      openInlineHeaderEditor(focusField);
+    }
+
+    function openInlineHeaderEditor(focusField = "name") {
+      const fam = getActiveFamily();
+      isEditingHeaderInline = true;
+      const editor = document.getElementById("inlineHeaderEditor");
+      const nameInput = document.getElementById("inlineFamilyNameInput");
+      const originInput = document.getElementById("inlineFamilyOriginInput");
+
+      nameInput.value = fam.name || "";
+      originInput.value = fam.origin || "";
+      editor.classList.remove("hidden");
+
+      if (focusField === "origin") {
+        originInput.focus();
+      } else {
+        nameInput.focus();
+      }
+    }
+
+    function cancelInlineHeaderEdit() {
+      isEditingHeaderInline = false;
+      document.getElementById("inlineHeaderEditor").classList.add("hidden");
+    }
+
+    function saveInlineHeaderEdit() {
+      if (!canEditFamily()) {
+        alert("Bạn không có quyền sửa thông tin dòng họ.");
+        return;
+      }
+      const fam = getActiveFamily();
+      const nextName = document.getElementById("inlineFamilyNameInput").value.trim();
+      const nextOrigin = document.getElementById("inlineFamilyOriginInput").value.trim();
+      if (!nextName) {
+        alert("Tên Dòng Họ không được để trống.");
+        document.getElementById("inlineFamilyNameInput").focus();
+        return;
+      }
+      fam.name = nextName;
+      fam.origin = nextOrigin;
+      isEditingHeaderInline = false;
+      saveState();
+      renderCurrentView();
+    }
+
+    // --- BẤM TRỰC TIẾP VÀO THẺ LỜI TỰA ĐỂ SỬA TẠI CHỖ ---
+    function handlePrefaceCardClick(e) {
+      if (isEditingPrefaceInline) return;
+      if (!canEditFamily()) {
+        alert("Bạn đang ở chế độ xem. Hãy đăng nhập tài khoản có quyền sửa để chỉnh lời tựa đề.");
+        return;
+      }
+      openInlinePrefaceEditor();
+    }
+
+    function openInlinePrefaceEditor() {
+      const fam = getActiveFamily();
+      isEditingPrefaceInline = true;
+      const editor = document.getElementById("inlinePrefaceEditor");
+      const textarea = document.getElementById("inlinePrefaceTextarea");
+      const textEl = document.getElementById("familyPreface");
+      const hintEl = document.getElementById("prefaceEditHint");
+
+      textarea.value = fam.preface || DEFAULT_PREFACE;
+      textEl.classList.add("hidden");
+      hintEl.classList.add("hidden");
+      editor.classList.remove("hidden");
+      textarea.focus();
+    }
+
+    function cancelInlinePrefaceEdit() {
+      isEditingPrefaceInline = false;
+      document.getElementById("inlinePrefaceEditor").classList.add("hidden");
+      document.getElementById("familyPreface").classList.remove("hidden");
+      document.getElementById("prefaceEditHint").classList.remove("hidden");
+    }
+
+    function saveInlinePrefaceEdit() {
+      if (!canEditFamily()) {
+        alert("Bạn không có quyền sửa lời tựa đề.");
+        return;
+      }
+      const fam = getActiveFamily();
+      const val = document.getElementById("inlinePrefaceTextarea").value.trim();
+      fam.preface = val || DEFAULT_PREFACE;
+      isEditingPrefaceInline = false;
+      saveState();
+      renderCurrentView();
+    }
+
+    document.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        if (isEditingPrefaceInline) {
+          e.preventDefault();
+          saveInlinePrefaceEdit();
+        } else if (isEditingHeaderInline) {
+          e.preventDefault();
+          saveInlineHeaderEdit();
+        }
+      }
+    });
+
+    function toggleFamilyMetaEditor(forceState) {
+      const form = document.getElementById("familyMetaForm");
+      const shouldOpen = typeof forceState === "boolean" ? forceState : form.classList.contains("hidden");
+      if (shouldOpen) {
+        if (!canEditFamily()) {
+          alert("Bạn cần đăng nhập tài khoản có quyền sửa để chỉnh lời tựa đề.");
+          return;
+        }
+        const fam = getActiveFamily();
+        document.getElementById("editFamilyName").value = fam.name || "";
+        document.getElementById("editFamilyOrigin").value = fam.origin || "";
+        document.getElementById("editFamilyPreface").value = fam.preface || "";
+        form.classList.remove("hidden");
+      } else {
+        form.classList.add("hidden");
+      }
+    }
+
+    function saveFamilyMeta(e) {
+      e.preventDefault();
+      if (!canEditFamily()) {
+        alert("Bạn không có quyền sửa thông tin dòng họ.");
+        return;
+      }
+      const fam = getActiveFamily();
+      fam.name = document.getElementById("editFamilyName").value.trim() || fam.name;
+      fam.origin = document.getElementById("editFamilyOrigin").value.trim();
+      fam.preface = document.getElementById("editFamilyPreface").value.trim();
+      isEditingPrefaceInline = false;
+      isEditingHeaderInline = false;
+      saveState();
+      toggleFamilyMetaEditor(false);
+      renderCurrentView();
+    }
+
+    function toggleBranch(memberId) {
+      const set = new Set(appState.collapsedIds || []);
+      if (set.has(memberId)) set.delete(memberId);
+      else set.add(memberId);
+      appState.collapsedIds = Array.from(set);
+      saveState(false);
+      renderCurrentView();
+    }
+
+    function expandAllBranches() {
+      appState.collapsedIds = [];
+      saveState(false);
+      renderCurrentView();
+    }
+
+    function collapseAllBranches() {
+      const fam = getActiveFamily();
+      const parentIdsWithKids = new Set();
+      fam.members.forEach((m) => {
+        if (m.parentId) parentIdsWithKids.add(m.parentId);
+      });
+      appState.collapsedIds = Array.from(parentIdsWithKids);
+      saveState(false);
+      renderCurrentView();
+    }
+
+    function openAuthModal(tab = "login") {
+      switchAuthTab(tab);
+      document.getElementById("authModal").classList.add("open");
+    }
+
+    function switchAuthTab(tab) {
+      const isLogin = tab === "login";
+      document.getElementById("tabLogin").classList.toggle("active", isLogin);
+      document.getElementById("tabRegister").classList.toggle("active", !isLogin);
+      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+      document.getElementById("registerForm").classList.toggle("hidden", isLogin);
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      if (!supabaseClient) {
+        alert("Chưa cấu hình Supabase. Hãy điền Project URL và anon public key trong phần CẤU HÌNH SUPABASE ở đầu mã nguồn.");
+        return;
+      }
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+      updateSyncBadge("Đang đăng nhập...");
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        updateSyncBadge("Chưa đồng bộ");
+        alert("Đăng nhập không thành công: " + error.message);
+        return;
+      }
+      await applySupabaseSession(data.session);
+      closeModal("authModal");
+      renderAll();
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      if (!supabaseClient) {
+        alert("Chưa cấu hình Supabase. Hãy điền Project URL và anon public key trong phần CẤU HÌNH SUPABASE ở đầu mã nguồn.");
+        return;
+      }
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const password = document.getElementById("regPassword").value;
+      if (password.length < 6) {
+        alert("Mật khẩu cần ít nhất 6 ký tự.");
+        return;
+      }
+      updateSyncBadge("Đang tạo tài khoản...");
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name: name } }
+      });
+      if (error) {
+        updateSyncBadge("Chưa đồng bộ");
+        alert("Đăng ký không thành công: " + error.message);
+        return;
+      }
+      if (data.session) {
+        await applySupabaseSession(data.session);
+        closeModal("authModal");
+        renderAll();
+        alert("Đăng ký thành công và đã đăng nhập.");
+      } else {
+        updateSyncBadge("Chờ xác nhận email");
+        alert("Đăng ký thành công. Hãy mở email để xác nhận tài khoản, sau đó quay lại đăng nhập.");
+      }
+    }
+
+    async function applySupabaseSession(session) {
+      if (!session?.user) {
+        currentUser = null;
+        return;
+      }
+      const user = session.user;
+      currentUser = {
+        id: user.id,
+        name: user.user_metadata?.full_name || user.email || "Thành viên",
+        email: user.email || ""
+      };
+      sessionStorage.setItem("GP_CURRENT_USER", JSON.stringify(currentUser));
+      await loadFamiliesFromCloud();
+    }
+
+    async function initializeSupabaseSession() {
+      if (!initSupabaseClient()) {
+        currentUser = null;
+        sessionStorage.removeItem("GP_CURRENT_USER");
+        updateSyncBadge("Chưa cấu hình Supabase");
+        return;
+      }
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error) {
+        updateSyncBadge("Lỗi kiểm tra phiên đăng nhập");
+        return;
+      }
+      if (data.session) {
+        await applySupabaseSession(data.session);
+        renderAll();
+      } else {
+        currentUser = null;
+        sessionStorage.removeItem("GP_CURRENT_USER");
+        updateSyncBadge("Chưa đăng nhập");
+      }
+    }
+
+// =======================================
+// REALTIME SYNC - GIA PHA DAI VIET
+// =======================================
+
+function stopFamilyRealtime() {
+  if (realtimeReloadTimer) {
+    clearTimeout(realtimeReloadTimer);
+    realtimeReloadTimer = null;
+  }
+
+  if (familyRealtimeChannel && supabaseClient) {
+    supabaseClient.removeChannel(familyRealtimeChannel);
+  }
+
+  familyRealtimeChannel = null;
+}
+
+function startFamilyRealtime() {
+  if (!supabaseClient || !currentUser) return;
+
+  // Không tạo nhiều subscription trùng lặp.
+  if (familyRealtimeChannel) return;
+
+  const channelName = "families-realtime-" + currentUser.id;
+
+  const handleFamilyChange = () => {
+    // Gộp nhiều sự kiện liên tiếp thành một lần tải dữ liệu.
+    if (realtimeReloadTimer) {
+      clearTimeout(realtimeReloadTimer);
+    }
+
+    realtimeReloadTimer = setTimeout(async () => {
+      realtimeReloadTimer = null;
+
+      if (!currentUser || !supabaseClient) return;
+
+      // Nếu đang tải Cloud thì đợi xong rồi mới tải lại.
+      if (isLoadingCloud) {
+        handleFamilyChange();
+        return;
+      }
+
+      updateSyncBadge("Có cập nhật mới, đang đồng bộ...");
+
+      try {
+        await loadFamiliesFromCloud({ makeBackup: false });
+        updateSyncBadge("Đã cập nhật Realtime");
+      } catch (err) {
+        console.error("Realtime reload error:", err);
+        updateSyncBadge("Lỗi cập nhật Realtime");
+      }
+    }, 900);
+  };
+
+  familyRealtimeChannel = supabaseClient
+    .channel(channelName)
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "families"
+      },
+      handleFamilyChange
+    )
+    .on(
+      "postgres_changes",
+      {
+        event: "UPDATE",
+        schema: "public",
+        table: "families"
+      },
+      handleFamilyChange
+    )
+    .on(
+      "postgres_changes",
+      {
+        event: "DELETE",
+        schema: "public",
+        table: "families"
+      },
+      handleFamilyChange
+    )
+    .subscribe((status) => {
+      console.log("Family Realtime status:", status);
+
+      if (status === "SUBSCRIBED") {
+        updateSyncBadge("Đã kết nối Realtime");
+      }
+
+      if (
+        status === "CHANNEL_ERROR" ||
+        status === "TIMED_OUT" ||
+        status === "CLOSED"
+      ) {
+        console.error("Realtime connection:", status);
+        updateSyncBadge("Realtime mất kết nối");
+      }
+    });
+}
+
+  async function loadFamiliesFromCloud(options = {}) {
+      if (!supabaseClient || !currentUser) return;
+      isLoadingCloud = true;
+      updateSyncBadge("Đang tải gia phả từ Cloud...");
+      try {
+        const { data, error } = await supabaseClient
+          .from("families")
+          .select("id, code, owner_id, name, origin, preface, members, updated_at")
+          .order("updated_at", { ascending: false });
+        if (error) throw error;
+
+        // Each signed-in user can read only their own membership rows. Owners
+        // obtain the full member roster through the owner-checked RPC below.
+        const { data: ownMemberships, error: membershipError } = await supabaseClient
+          .from("family_memberships")
+          .select("family_id, role")
+          .eq("user_id", currentUser.id);
+        if (membershipError) throw new Error("Không tải được quyền thành viên. Hãy chạy SQL nâng cấp phân quyền mới nhất: " + membershipError.message);
+        const ownRoleByFamilyId = new Map((ownMemberships || []).map((item) => [item.family_id, item.role]));
+
+        const previousCode = appState.activeFamilyCode;
+        const localFamilies = { ...(appState.families || {}) };
+        // Keep a recoverable snapshot before any Cloud data is applied locally.
+       if (options.makeBackup !== false) {
+  const backupKey = STORAGE_KEY + "_BACKUP_" +
+    new Date().toISOString().replace(/[:.]/g, "-");
+
+  localStorage.setItem(backupKey, JSON.stringify(appState));
+}
+
+        const cloudFamilies = {};
+        (Array.isArray(data) ? data : []).forEach((row) => {
+          const payload = row.members && !Array.isArray(row.members) && typeof row.members === "object"
+            ? row.members : { members: row.members || [], editorIds: [] };
+          cloudFamilies[row.code] = {
+            id: row.id,
+            code: row.code,
+            accessRole: row.owner_id === currentUser.id ? "owner" : (ownRoleByFamilyId.get(row.id) || "viewer"),
+            name: row.name || "Dòng Họ Chưa Đặt Tên",
+            origin: row.origin || "",
+            preface: row.preface || DEFAULT_PREFACE,
+            ownerId: row.owner_id || null,
+            ownerEmail: row.owner_id === currentUser.id ? currentUser.email : "",
+            editorIds: Array.isArray(payload.editorIds) ? payload.editorIds : [],
+            members: normalizeFamilyData(payload.members || [])
+          };
+        });
+
+        // Local-to-Cloud migration is deliberately opt-in. Automatically copying
+        // every local row missing from Cloud can resurrect a family that an owner
+        // intentionally deleted on another device.
+        if (options.migrateLocal === true) {
+          const missingLocalFamilies = Object.values(localFamilies).filter((fam) =>
+            !fam.isEmptyPlaceholder && !cloudFamilies[fam.code] && (!fam.ownerId || fam.ownerId === currentUser.id)
+          );
+          if (missingLocalFamilies.length) {
+            missingLocalFamilies.forEach((fam) => {
+              fam.ownerId = fam.ownerId || currentUser.id;
+              fam.accessRole = "owner";
+              fam.ownerEmail = fam.ownerEmail || currentUser.email;
+              cloudFamilies[fam.code] = fam;
+            });
+            await saveFamiliesToCloud(missingLocalFamilies);
+          }
+        }
+
+        if (Object.keys(cloudFamilies).length) {
+          appState.families = cloudFamilies;
+          appState.activeFamilyCode = cloudFamilies[previousCode] ? previousCode : Object.keys(cloudFamilies)[0];
+          appState.collapsedIds = [];
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          updateSyncBadge("Đã đồng bộ Cloud");
+        } else {
+          // An empty Cloud result is authoritative. Do not keep/re-upload stale
+          // local rows; the pre-sync snapshot above remains available for recovery.
+          const emptyCode = "GP-EMPTY-" + Date.now().toString(36).toUpperCase();
+          appState.families = {
+            [emptyCode]: {
+              code: emptyCode,
+              name: "Chưa có gia phả",
+              origin: "",
+              preface: DEFAULT_PREFACE,
+              ownerEmail: currentUser.email || "",
+              ownerId: currentUser.id,
+              accessRole: "owner",
+              editorIds: [],
+              isEmptyPlaceholder: true,
+              members: []
+            }
+          };
+          appState.activeFamilyCode = emptyCode;
+          appState.collapsedIds = [];
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          updateSyncBadge("Cloud chưa có gia phả");
+        }
+        return true;
+      } catch (err) {
+        updateSyncBadge("Lỗi tải Cloud");
+        console.error("Supabase load error:", err);
+        alert("Không tải được dữ liệu gia phả: " + err.message + "\nDữ liệu cục bộ đã được giữ lại.");
+        return false;
+      } finally {
+  isLoadingCloud = false;
+  renderAll();
+
+  if (currentUser && supabaseClient) {
+    startFamilyRealtime();
+  }
+}
+    }
+
+    async function saveFamiliesToCloud(families) {
+      if (!supabaseClient || !currentUser || !Array.isArray(families) || !families.length) return;
+      families = families.filter((fam) => fam && !fam.isEmptyPlaceholder &&
+        (fam.ownerId === currentUser.id || fam.accessRole === "editor" || !fam.ownerId));
+      if (!families.length) return;
+      const rows = families.map((fam) => ({
+        code: fam.code,
+        owner_id: fam.ownerId || currentUser.id,
+        name: fam.name || "Dòng Họ Chưa Đặt Tên",
+        origin: fam.origin || "",
+        preface: fam.preface || DEFAULT_PREFACE,
+        // Keep the existing members column; wrap metadata alongside the member array.
+        members: {
+          members: normalizeFamilyData(fam.members || []),
+          editorIds: Array.isArray(fam.editorIds) ? fam.editorIds : []
+        },
+        updated_at: new Date().toISOString()
+      }));
+
+      // Do not use upsert here: PostgreSQL evaluates the INSERT policy for an
+      // upsert even when the row already exists. A shared editor is allowed to
+      // UPDATE an existing family but is intentionally not allowed to INSERT
+      // a new family (the INSERT policy is owner-only).
+      const codes = rows.map((row) => row.code);
+      const { data: existingRows, error: lookupError } = await supabaseClient
+        .from("families")
+        .select("code")
+        .in("code", codes);
+      if (lookupError) throw lookupError;
+      const existingCodes = new Set((existingRows || []).map((row) => row.code));
+
+      for (const row of rows) {
+        if (existingCodes.has(row.code)) {
+          const { data, error } = await supabaseClient
+            .from("families")
+            .update({
+    name: row.name,
+    origin: row.origin,
+    preface: row.preface,
+    members: row.members,
+    updated_at: row.updated_at
+})
+            .eq("code", row.code)
+            .select("code");
+          if (error) throw error;
+          if (!data || !data.length) {
+            throw new Error("Không có quyền cập nhật gia phả này hoặc dữ liệu không còn tồn tại. Hãy kiểm tra quyền UPDATE trong RLS.");
+          }
+        } else {
+          const { error } = await supabaseClient
+            .from("families")
+            .insert(row);
+          if (error) throw error;
+        }
+      }
+      updateSyncBadge("Đã đồng bộ Cloud");
+    }
+
+    async function flushCloudSave() {
+      if (!supabaseClient || !currentUser || isLoadingCloud) return;
+      try {
+        await saveFamiliesToCloud(Object.values(appState.families || {}));
+      } catch (err) {
+       
+updateSyncBadge("Lỗi đồng bộ Cloud");
+        console.error("Supabase save error:", err);
+      }
+    }
+
+    async function useGuestMode() {
+      stopFamilyRealtime();
+      if (supabaseClient) {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) {
+          alert("Không thể chuyển sang chế độ khách: " + error.message);
+          return;
+        }
+      }
+      currentUser = null;
+      sessionStorage.removeItem("GP_CURRENT_USER");
+      closeModal("authModal");
+      renderAll();
+      updateSyncBadge("Đang ở chế độ khách");
+    }
+
+    async function logoutUser() {
+      stopFamilyRealtime();
+
+      if (supabaseClient) {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) {
+          alert("Không thể đăng xuất: " + error.message);
+          return;
+        }
+      }
+
+      currentUser = null;
+      sessionStorage.removeItem("GP_CURRENT_USER");
+      renderAll();
+      updateSyncBadge("Đã đăng xuất");
+    }
+
+    function openFamilyModal(mode) {
+      document.getElementById("createFamilyForm").classList.add("hidden");
+      document.getElementById("joinFamilyForm").classList.add("hidden");
+      document.getElementById("shareFamilyBox").classList.add("hidden");
+      const fam = getActiveFamily();
+
+      if (mode === "create") {
+        document.getElementById("familyModalTitle").textContent = "Tạo Cây Gia Phả Mới";
+        document.getElementById("createFamilyForm").classList.remove("hidden");
+      } else if (mode === "join") {
+        document.getElementById("familyModalTitle").textContent = "Tham Gia Cây Gia Phả";
+        document.getElementById("joinFamilyForm").classList.remove("hidden");
+      } else {
+        document.getElementById("familyModalTitle").textContent = "Chia Sẻ & Phân Quyền";
+        document.getElementById("shareFamilyBox").classList.remove("hidden");
+        document.getElementById("shareCodeDisplay").value = fam.code;
+        const isOwner = isFamilyOwner(fam);
+        document.getElementById("ownerMemberControls").classList.toggle("hidden", !isOwner);
+        document.getElementById("sharePermissionHint").textContent = isOwner
+          ? "Bạn là chủ sở hữu. Người tham gia mới mặc định chỉ xem."
+          : (fam.accessRole === "editor" ? "Bạn là biên tập viên của gia phả này." : "Bạn đang có quyền xem. Chủ sở hữu có thể duyệt nâng quyền chỉnh sửa.");
+        if (isOwner) refreshFamilyMembers();
+        const deleteBtn = document.getElementById("deleteFamilyBtn");
+        deleteBtn.disabled = !isOwner;
+        deleteBtn.title = isOwner ? "Xóa vĩnh viễn gia phả đang mở" : "Chỉ chủ sở hữu gia phả mới được xóa";
+        deleteBtn.textContent = isOwner ? "Xóa gia phả này" : "Chỉ chủ sở hữu được xóa";
+      }
+      document.getElementById("familyModal").classList.add("open");
+    }
+
+    async function handleCreateFamily(e) {
+      e.preventDefault();
+      if (!currentUser) {
+        alert("Vui lòng đăng nhập trước khi tạo cây mới.");
+        closeModal("familyModal");
+        openAuthModal("login");
+        return;
+      }
+      const name = document.getElementById("newFamilyName").value.trim();
+      const code = (document.getElementById("newFamilyCode").value.trim() || "GP-" + Date.now().toString().slice(-6)).toUpperCase();
+      if (!name || !document.getElementById("newFounderName").value.trim()) {
+        alert("Vui lòng nhập tên dòng họ và họ tên Thủy Tổ.");
+        return;
+      }
+      if (appState.families[code]) {
+        alert("Mã gia phả này đã tồn tại trong danh sách hiện tại. Vui lòng chọn mã khác.");
+        return;
+      }
+      const newFamily = {
+        code,
+        name,
+        origin: document.getElementById("newFamilyOrigin").value.trim(),
+        preface: document.getElementById("newFamilyPreface").value.trim() || DEFAULT_PREFACE,
+        ownerEmail: currentUser.email,
+        ownerId: currentUser.id,
+        accessRole: "owner",
+        editorIds: [],
+        members: [
+          {
+            id: "m_1",
+            name: document.getElementById("newFounderName").value.trim(),
+            gender: "male",
+            birthYear: document.getElementById("newFounderBirth").value.trim(),
+            deathYear: document.getElementById("newFounderDeath").value.trim(),
+            role: "Thủy Tổ",
+            bio: "",
+            parentId: null,
+            otherParentId: null,
+            spouses: []
+          }
+        ]
+      };
+      try {
+        updateSyncBadge("Đang tạo gia phả trên Cloud...");
+        await saveFamiliesToCloud([newFamily]);
+      } catch (err) {
+        updateSyncBadge("Không tạo được gia phả");
+        alert("Không thể tạo gia phả: " + (err.message || err) + "\nMã có thể đã được sử dụng hoặc bạn chưa có quyền INSERT trong Supabase.");
+        return;
+      }
+      appState.families[code] = newFamily;
+      appState.activeFamilyCode = code;
+      appState.collapsedIds = [];
+      isEditingPrefaceInline = false;
+      isEditingHeaderInline = false;
+      saveState();
+      closeModal("familyModal");
+      renderAll();
+    }
+
+    async function handleJoinFamily(e) {
+      e.preventDefault();
+      if (!currentUser || !supabaseClient) {
+        alert("Vui lòng đăng nhập trước khi tham gia gia phả.");
+        return;
+      }
+      const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
+      if (!code) return;
+      updateSyncBadge("Đang kiểm tra mã gia phả...");
+      const { error } = await supabaseClient.rpc("join_family_by_code", { p_code: code });
+      if (error) {
+        updateSyncBadge("Không tham gia được");
+        alert("Không thể tham gia gia phả: " + error.message + "\nHãy kiểm tra mã và chạy phần SQL thiết lập chia sẻ đi kèm.");
+        return;
+      }
+      const loaded = await loadFamiliesFromCloud();
+      if (loaded && appState.families[code]) {
+        appState.activeFamilyCode = code;
+        saveState();
+        closeModal("familyModal");
+        renderAll();
+        alert("Đã tham gia gia phả thành công với quyền CHỈ XEM. Chủ sở hữu có thể duyệt nâng quyền chỉnh sửa cho bạn.");
+      } else {
+        alert("Đã gửi yêu cầu tham gia nhưng không tải được gia phả. Hãy kiểm tra chính sách RLS.");
+      }
+    }
+
+    async function deleteActiveFamily() {
+      const fam = getActiveFamily();
+      if (!fam) {
+        alert("Không tìm thấy gia phả đang mở.");
+        return;
+      }
+      if (!currentUser || !fam.ownerId || fam.ownerId !== currentUser.id) {
+        alert("Chỉ chủ sở hữu gia phả mới có quyền xóa gia phả.");
+        return;
+      }
+
+      const confirmed = confirm(
+        `Bạn chắc chắn muốn xóa vĩnh viễn gia phả "${fam.name}" (${fam.code})?\n\nToàn bộ thành viên và dữ liệu của cây này sẽ bị xóa. Thao tác không thể hoàn tác.`
+      );
+      if (!confirmed) return;
+
+      const typedCode = prompt(`Để xác nhận, hãy nhập chính xác mã gia phả: ${fam.code}`);
+      if (typedCode === null) return;
+      if (typedCode.trim().toUpperCase() !== fam.code.toUpperCase()) {
+        alert("Mã gia phả không khớp. Đã hủy thao tác xóa.");
+        return;
+      }
+
+      const deleteBtn = document.getElementById("deleteFamilyBtn");
+      if (deleteBtn) deleteBtn.disabled = true;
+      if (cloudSaveTimer) {
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = null;
+      }
+
+      try {
+        if (!supabaseClient) {
+          throw new Error("Chưa kết nối Supabase. Không thể xóa gia phả trên Cloud.");
+        }
+
+        updateSyncBadge("Đang xóa gia phả trên Cloud...");
+        const { data, error } = await supabaseClient
+          .from("families")
+          .delete()
+          .eq("code", fam.code)
+          .eq("owner_id", currentUser.id)
+          .select("code");
+
+        if (error) throw error;
+        if (!data || data.length === 0) {
+          throw new Error("Không xóa được gia phả. Hãy kiểm tra mã gia phả và chính sách RLS DELETE cho chủ sở hữu.");
+        }
+
+        delete appState.families[fam.code];
+        const remainingCodes = Object.keys(appState.families);
+        if (remainingCodes.length) {
+          appState.activeFamilyCode = remainingCodes[0];
+        } else {
+          const emptyCode = "GP-EMPTY-" + Date.now().toString(36).toUpperCase();
+          appState.families[emptyCode] = {
+            code: emptyCode,
+            name: "Chưa có gia phả",
+            origin: "",
+            preface: DEFAULT_PREFACE,
+            ownerEmail: currentUser.email || "",
+            ownerId: currentUser.id,
+            accessRole: "owner",
+            editorIds: [],
+            isEmptyPlaceholder: true,
+            members: []
+          };
+          appState.activeFamilyCode = emptyCode;
+        }
+
+        appState.collapsedIds = [];
+        isEditingPrefaceInline = false;
+        isEditingHeaderInline = false;
+        saveState();
+        closeModal("familyModal");
+        resetForm();
+        renderAll();
+        updateSyncBadge("Đã xóa gia phả");
+        alert("Đã xóa gia phả thành công.");
+      } catch (err) {
+        console.error("Delete family error:", err);
+        updateSyncBadge("Lỗi xóa gia phả");
+        alert("Không thể xóa gia phả: " + (err.message || err) +
+          "\n\nNếu dữ liệu nằm trên Supabase, hãy kiểm tra chính sách RLS DELETE cho phép owner_id = auth.uid().");
+        if (deleteBtn) deleteBtn.disabled = false;
+      }
+    }
+
+    function copyShareCode() {
+      const input = document.getElementById("shareCodeDisplay");
+      input.select();
+      document.execCommand("copy");
+      alert("Đã sao chép mã: " + input.value);
+    }
+
+    async function refreshFamilyMembers() {
+      const fam = getActiveFamily();
+      const list = document.getElementById("familyMembersList");
+      if (!fam || !list || !isFamilyOwner(fam) || !supabaseClient) return;
+      list.textContent = "Đang tải danh sách thành viên...";
+      const { data, error } = await supabaseClient.rpc("list_family_members", { p_family_code: fam.code });
+      if (error) {
+        list.textContent = "Không tải được danh sách: " + error.message;
+        return;
+      }
+      if (!data || !data.length) {
+        list.textContent = "Chưa có thành viên nào tham gia bằng mã gia phả.";
+        return;
+      }
+      list.innerHTML = data.map((member) => {
+        const roleLabel = member.role === "editor" ? "Biên tập viên" : "Chỉ xem";
+        const action = member.role === "editor"
+          ? `<button type="button" class="btn btn-light btn-sm" onclick="setFamilyMemberRole(${jsArg(member.user_id)},'viewer')">Hạ về chỉ xem</button>`
+          : `<button type="button" class="btn btn-primary btn-sm" onclick="setFamilyMemberRole(${jsArg(member.user_id)},'editor')">Duyệt sửa</button>`;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);"><span><strong>${roleLabel}</strong><br><small>${escapeHtml(member.user_id)}</small></span>${action}</div>`;
+      }).join("");
+    }
+
+    async function setFamilyMemberRole(userId, role) {
+      const fam = getActiveFamily();
+      if (!isFamilyOwner(fam)) {
+        alert("Chỉ chủ sở hữu mới được thay đổi quyền thành viên.");
+        return;
+      }
+      if (!supabaseClient || !["viewer", "editor"].includes(role)) return;
+      const { error } = await supabaseClient.rpc("set_family_member_role", {
+        p_family_code: fam.code,
+        p_user_id: userId,
+        p_role: role
+      });
+      if (error) {
+        alert("Không thể cập nhật quyền: " + error.message);
+        return;
+      }
+      await refreshFamilyMembers();
+      await loadFamiliesFromCloud();
+      alert(role === "editor" ? "Đã duyệt quyền biên tập viên." : "Đã chuyển thành viên về quyền chỉ xem.");
+    }
+
+    async function grantEditorPermission() {
+      const fam = getActiveFamily();
+      if (!isFamilyOwner(fam)) {
+        alert("Chỉ chủ sở hữu mới được duyệt quyền sửa.");
+        return;
+      }
+      const input = document.getElementById("editorMemberCodeInput");
+      const userId = input.value.trim();
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (!uuidPattern.test(userId)) {
+        alert("User ID không đúng định dạng UUID.");
+        return;
+      }
+      const { error } = await supabaseClient.rpc("set_family_member_role", {
+        p_family_code: fam.code,
+        p_user_id: userId,
+        p_role: "editor"
+      });
+      if (error) {
+        alert("Chưa thể duyệt quyền. Người này cần tham gia gia phả trước bằng mã chia sẻ. Chi tiết: " + error.message);
+        return;
+      }
+      input.value = "";
+      await refreshFamilyMembers();
+      await loadFamiliesFromCloud();
+      alert("Đã duyệt quyền biên tập viên cho thành viên.");
+    }
+
+    function getDefaultOrderLabel(gender, index) {
+      if (gender === "female") {
+        return index === 0 ? "Chồng / Phu quân" : `Phu quân thứ ${index + 1}`;
+      }
+      return ["Vợ cả", "Vợ kế", "Vợ ba"][index] || `Vợ thứ ${index + 1}`;
+    }
+
+    function getDisplaySpouseTitle(ownerGender, spouseObj, index) {
+      const rawTitle = (spouseObj?.title || "").trim();
+      const defaultLabel = getDefaultOrderLabel(ownerGender, index);
+      if (!rawTitle) return defaultLabel;
+
+      const lower = rawTitle.toLowerCase();
+      const looksLikeWifeLabel = ["vợ cả", "vợ kế", "vợ ba"].some((k) => lower.startsWith(k)) || lower.startsWith("vợ thứ");
+      const looksLikeHusbandLabel = lower.includes("chồng") || lower.includes("phu quân");
+
+      if (ownerGender === "female" && looksLikeWifeLabel) return defaultLabel;
+      if (ownerGender === "male" && looksLikeHusbandLabel) return defaultLabel;
+      return rawTitle;
+    }
+
+    function createEmptySpouse(gender, index) {
+      return {
+        id: "sp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        name: "",
+        title: getDefaultOrderLabel(gender, index),
+        birthYear: "",
+        deathYear: "",
+        note: ""
+      };
+    }
+
+    function handleGenderChange() {
+      const gender = document.getElementById("memberGender").value;
+      draftSpouses = draftSpouses.map((sp, idx) => ({
+        ...sp,
+        title: getDefaultOrderLabel(gender, idx)
+      }));
+      renderSpousesUI();
+    }
+
+    function moveSpouseRow(index, direction) {
+      const gender = document.getElementById("memberGender").value;
+      const target = index + direction;
+      if (target < 0 || target >= draftSpouses.length) return;
+      [draftSpouses[index], draftSpouses[target]] = [draftSpouses[target], draftSpouses[index]];
+      draftSpouses = draftSpouses.map((sp, idx) => ({
+        ...sp,
+        title: getDefaultOrderLabel(gender, idx)
+      }));
+      renderSpousesUI();
+    }
+
+    function renderParentSelect(excludeId = "") {
+      const fam = getActiveFamily();
+      const select = document.getElementById("parentId");
+      const currentVal = select.value;
+      select.innerHTML = `<option value="">-- Không có (Thủy Tổ / Gốc) --</option>`;
+      fam.members.forEach((m) => {
+        if (m.id === excludeId) return;
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        opt.textContent = m.name;
+        select.appendChild(opt);
+      });
+      if ([...select.options].some((o) => o.value === currentVal)) select.value = currentVal;
+    }
+
+    function updateOtherParentOptions(preferredBranchId = "") {
+      const fam = getActiveFamily();
+      const parentId = document.getElementById("parentId").value;
+      const wrapper = document.getElementById("otherParentWrapper");
+      const otherSelect = document.getElementById("otherParentId");
+      otherSelect.innerHTML = "";
+
+      if (!parentId) {
+        wrapper.style.display = "none";
+        return;
+      }
+
+      const parent = fam.members.find((m) => m.id === parentId);
+      const spouses = Array.isArray(parent?.spouses) ? parent.spouses : [];
+
+      spouses.forEach((sp, idx) => {
+        const opt = document.createElement("option");
+        opt.value = sp.id;
+        opt.textContent = `Con ${getDisplaySpouseTitle(parent?.gender || "male", sp, idx)}: ${sp.name || "Chưa rõ tên"}`;
+        otherSelect.appendChild(opt);
+      });
+
+      const adoptedOpt = document.createElement("option");
+      adoptedOpt.value = ADOPTED_BRANCH_KEY;
+      adoptedOpt.textContent = `Con nuôi (dưới tên ${parent?.name || "cha/mẹ"})`;
+      otherSelect.appendChild(adoptedOpt);
+
+      wrapper.style.display = "block";
+      if (preferredBranchId && [...otherSelect.options].some((o) => o.value === preferredBranchId)) {
+        otherSelect.value = preferredBranchId;
+      } else {
+        otherSelect.value = spouses[0]?.id || ADOPTED_BRANCH_KEY;
+      }
+    }
+
+    function addSpouseRow() {
+      const gender = document.getElementById("memberGender").value;
+      if (draftSpouses.length >= MAX_SPOUSES) {
+        alert(`Tối đa ${MAX_SPOUSES} người.`);
+        return;
+      }
+      draftSpouses.push(createEmptySpouse(gender, draftSpouses.length));
+      renderSpousesUI();
+    }
+
+    function removeSpouseRow(index) {
+      const gender = document.getElementById("memberGender").value;
+      draftSpouses.splice(index, 1);
+      draftSpouses = draftSpouses.map((sp, idx) => ({
+        ...sp,
+        title: getDefaultOrderLabel(gender, idx)
+      }));
+      renderSpousesUI();
+    }
+
+    function updateSpouseField(index, field, value) {
+      if (draftSpouses[index]) draftSpouses[index][field] = value;
+    }
+
+    function renderSpousesUI() {
+      const gender = document.getElementById("memberGender").value;
+      const isFemaleMember = gender === "female";
+
+      document.getElementById("spousesSectionTitle").textContent = isFemaleMember
+        ? "Chồng / Phu quân"
+        : "Vợ (Vợ cả - Vợ kế)";
+
+      const container = document.getElementById("spousesContainer");
+      const addBtn = document.getElementById("addSpouseBtn");
+      container.innerHTML = "";
+      addBtn.disabled = draftSpouses.length >= MAX_SPOUSES;
+
+      const addLabel = isFemaleMember ? "+ Thêm chồng / phu quân" : "+ Thêm vợ";
+      addBtn.textContent =
+        draftSpouses.length >= MAX_SPOUSES
+          ? `Tối đa (${MAX_SPOUSES}/${MAX_SPOUSES})`
+          : `${addLabel} (${draftSpouses.length}/${MAX_SPOUSES})`;
+
+      draftSpouses.forEach((sp, idx) => {
+        const defaultTitle = getDefaultOrderLabel(gender, idx);
+        const posLabel = isFemaleMember
+          ? (idx === 0 ? "Bên phải (Phu quân)" : `Bên phải (${defaultTitle})`)
+          : (idx === 0 ? "Bên trái (Vợ cả)" : `Bên phải (${defaultTitle})`);
+        const nameLabel = isFemaleMember ? "Họ tên chồng / phu quân" : "Họ tên vợ";
+
+        const div = document.createElement("div");
+        div.className = "spouse-box";
+        div.innerHTML = `
+          <div class="spouse-head">
+            <span>${escapeHtml(defaultTitle)} • ${escapeHtml(posLabel)}</span>
+            <div class="spouse-order-actions">
+              <button type="button" class="btn btn-light btn-sm" ${idx === 0 ? "disabled" : ""} onclick="moveSpouseRow(${idx}, -1)">↑</button>
+              <button type="button" class="btn btn-light btn-sm" ${idx === draftSpouses.length - 1 ? "disabled" : ""} onclick="moveSpouseRow(${idx}, 1)">↓</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="removeSpouseRow(${idx})">Xóa</button>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>${escapeHtml(nameLabel)}</label>
+              <input type="text" value="${escapeAttr(sp.name)}" oninput="updateSpouseField(${idx}, 'name', this.value)" />
+            </div>
+            <div class="field">
+              <label>Danh xưng</label>
+              <input type="text" value="${escapeAttr(sp.title || defaultTitle)}" oninput="updateSpouseField(${idx}, 'title', this.value)" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Năm sinh</label>
+              <input type="text" value="${escapeAttr(sp.birthYear)}" oninput="updateSpouseField(${idx}, 'birthYear', this.value)" />
+            </div>
+            <div class="field">
+              <label>Năm mất</label>
+              <input type="text" value="${escapeAttr(sp.deathYear)}" oninput="updateSpouseField(${idx}, 'deathYear', this.value)" />
+            </div>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    document.getElementById("memberForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!canEditFamily()) {
+        alert("Bạn đang ở chế độ xem. Vui lòng đăng nhập tài khoản có quyền sửa.");
+        return;
+      }
+      const fam = getActiveFamily();
+      const editingId = document.getElementById("memberId").value;
+      const genderVal = document.getElementById("memberGender").value;
+      const cleanedSpouses = draftSpouses
+        .slice(0, MAX_SPOUSES)
+        .filter((s) => s.name.trim() || s.birthYear.trim() || s.deathYear.trim())
+        .map((s, idx) => ({
+          ...s,
+          name: s.name.trim(),
+          title: (s.title || "").trim() || getDefaultOrderLabel(genderVal, idx),
+          birthYear: s.birthYear.trim(),
+          deathYear: s.deathYear.trim(),
+          note: (s.note || "").trim()
+        }));
+
+      const parentVal = document.getElementById("parentId").value || null;
+      const otherParentVal = parentVal ? (document.getElementById("otherParentId").value || ADOPTED_BRANCH_KEY) : null;
+      if (parentVal && !fam.members.some((m) => m.id === parentVal)) {
+        alert("Không tìm thấy cha/mẹ đã chọn. Vui lòng chọn lại.");
+        return;
+      }
+      if (editingId && parentVal) {
+        const byId = new Map(fam.members.map((m) => [m.id, m]));
+        let cursor = parentVal;
+        const seen = new Set();
+        while (cursor && byId.has(cursor) && !seen.has(cursor)) {
+          if (cursor === editingId) {
+            alert("Không thể chọn hậu duệ làm cha/mẹ vì sẽ tạo vòng lặp trong cây gia phả.");
+            return;
+          }
+          seen.add(cursor);
+          cursor = byId.get(cursor).parentId;
+        }
+      }
+
+      const memberObj = {
+        id: editingId || "m_" + Date.now(),
+        name: document.getElementById("memberName").value.trim(),
+        gender: genderVal,
+        birthYear: document.getElementById("memberBirthYear").value.trim(),
+        deathYear: document.getElementById("memberDeathYear").value.trim(),
+        role: document.getElementById("memberRole").value.trim(),
+        bio: document.getElementById("memberBio").value.trim(),
+        parentId: parentVal,
+        otherParentId: otherParentVal,
+        spouses: cleanedSpouses
+      };
+
+      if (editingId) {
+        const idx = fam.members.findIndex((m) => m.id === editingId);
+        if (idx !== -1) fam.members[idx] = memberObj;
+      } else {
+        fam.members.push(memberObj);
+      }
+
+      saveState();
+      resetForm();
+      renderAll();
+    });
+
+    function editMember(memberId) {
+      if (!canEditFamily()) {
+        alert("Bạn cần đăng nhập tài khoản có quyền sửa.");
+        return;
+      }
+      const fam = getActiveFamily();
+      const m = fam.members.find((item) => item.id === memberId);
+      if (!m) return;
+      const norm = normalizeMember(m);
+
+      document.getElementById("formHeading").textContent = "Chỉnh Sửa Thành Viên";
+      document.getElementById("memberId").value = norm.id;
+      document.getElementById("memberName").value = norm.name;
+      document.getElementById("memberGender").value = norm.gender;
+      document.getElementById("memberBirthYear").value = norm.birthYear;
+      document.getElementById("memberDeathYear").value = norm.deathYear;
+      document.getElementById("memberRole").value = norm.role;
+      document.getElementById("memberBio").value = norm.bio;
+
+      renderParentSelect(norm.id);
+      document.getElementById("parentId").value = norm.parentId || "";
+      updateOtherParentOptions(norm.otherParentId || "");
+
+      draftSpouses = norm.spouses.map((s) => ({ ...s }));
+      renderSpousesUI();
+      focusMemberForm();
+    }
+
+    function addChildForMember(parentId, branchId = "") {
+      if (!canEditFamily()) {
+        alert("Bạn cần đăng nhập tài khoản có quyền sửa.");
+        return;
+      }
+      appState.collapsedIds = (appState.collapsedIds || []).filter((id) => id !== parentId);
+      resetForm();
+      renderParentSelect();
+      document.getElementById("parentId").value = parentId;
+      updateOtherParentOptions(branchId);
+      if (branchId === ADOPTED_BRANCH_KEY) {
+        document.getElementById("memberRole").value = "Con nuôi";
+      }
+      focusMemberForm();
+    }
+
+    function deleteMember(memberId) {
+      if (!canEditFamily()) {
+        alert("Bạn cần đăng nhập tài khoản có quyền sửa.");
+        return;
+      }
+      if (!confirm("Xóa thành viên này?")) return;
+      const fam = getActiveFamily();
+      fam.members.forEach((m) => {
+        if (m.parentId === memberId) {
+          m.parentId = null;
+          m.otherParentId = null;
+        }
+      });
+      fam.members = fam.members.filter((m) => m.id !== memberId);
+      appState.collapsedIds = (appState.collapsedIds || []).filter((id) => id !== memberId);
+      saveState();
+      renderAll();
+    }
+
+    function resetForm() {
+      document.getElementById("formHeading").textContent = "Thêm Thành Viên Mới";
+      document.getElementById("memberForm").reset();
+      document.getElementById("memberId").value = "";
+      document.getElementById("otherParentWrapper").style.display = "none";
+      draftSpouses = [];
+      renderParentSelect();
+      renderSpousesUI();
+    }
+
+    function focusMemberForm() {
+      document.getElementById("memberPanel").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function computeGenerations(members) {
+      const map = new Map(members.map((m) => [m.id, m]));
+      const memo = new Map();
+      function getGen(id, visited = new Set()) {
+        if (memo.has(id)) return memo.get(id);
+        if (visited.has(id)) return 1;
+        visited.add(id);
+        const m = map.get(id);
+        if (!m || !m.parentId || !map.has(m.parentId)) {
+          memo.set(id, 1);
+          return 1;
+        }
+        const g = getGen(m.parentId, visited) + 1;
+        memo.set(id, g);
+        return g;
+      }
+      members.forEach((m) => getGen(m.id));
+      return memo;
+    }
+
+    function populateGenerationFilter(genMap) {
+      const select = document.getElementById("genFilterSelect");
+      const currentVal = select.value;
+      const gens = Array.from(new Set(genMap.values())).sort((a, b) => a - b);
+      select.innerHTML = `<option value="all">Tất cả các đời</option>`;
+      gens.forEach((g) => {
+        const opt = document.createElement("option");
+        opt.value = String(g);
+        opt.textContent = `Đời thứ ${g}`;
+        select.appendChild(opt);
+      });
+      if ([...select.options].some((o) => o.value === currentVal)) select.value = currentVal;
+    }
+
+    function matchesFilters(member, genMap) {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const genVal = document.getElementById("genFilterSelect").value;
+      if (genVal !== "all" && String(genMap.get(member.id) || 1) !== genVal) return false;
+      if (q) {
+        const hitSelf = member.name.toLowerCase().includes(q) || (member.role || "").toLowerCase().includes(q);
+        const hitSpouse = (member.spouses || []).some((s) => (s.name || "").toLowerCase().includes(q));
+        if (!hitSelf && !hitSpouse) return false;
+      }
+      return true;
+    }
+
+    function resetLookupFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("genFilterSelect").value = "all";
+      renderCurrentView();
+    }
+
+    function switchViewMode(mode) {
+      appState.viewMode = mode === "list" ? "list" : "tree";
+      saveState(false);
+      applyViewModeUI();
+      renderCurrentView();
+    }
+
+    function applyViewModeUI() {
+      const isList = appState.viewMode === "list";
+      document.getElementById("viewTreeBtn").classList.toggle("active", !isList);
+      document.getElementById("viewListBtn").classList.toggle("active", isList);
+      document.getElementById("treeViewport").classList.toggle("hidden", isList);
+      document.getElementById("scrollQuickControls").classList.toggle("hidden", isList);
+      document.getElementById("branchControls").classList.toggle("hidden", isList);
+      document.getElementById("zoomControls").classList.toggle("hidden", isList);
+      document.getElementById("generationListView").classList.toggle("hidden", !isList);
+    }
+
+    function renderTree() {
+      const fam = getActiveFamily();
+      const members = fam.members.map(normalizeMember);
+      const memberMap = new Map(members.map((m) => [m.id, m]));
+      const genMap = computeGenerations(members);
+      populateGenerationFilter(genMap);
+
+      const collapsedSet = new Set(appState.collapsedIds || []);
+      const showGen = document.getElementById("optShowGen").checked;
+      const showYears = document.getElementById("optShowYears").checked;
+      const showSpouses = document.getElementById("optShowSpouses").checked;
+      const showRole = document.getElementById("optShowRole").checked;
+      const editable = canEditFamily();
+      const hasQuery =
+        (document.getElementById("searchInput").value || "").trim() !== "" ||
+        document.getElementById("genFilterSelect").value !== "all";
+
+      const childrenByParent = new Map();
+      const roots = [];
+      members.forEach((m) => {
+        if (!m.parentId || !memberMap.has(m.parentId)) {
+          roots.push(m);
+        } else {
+          if (!childrenByParent.has(m.parentId)) childrenByParent.set(m.parentId, []);
+          childrenByParent.get(m.parentId).push(m);
+        }
+      });
+
+      function createSpouseUnit(sp, idx, ownerMember, unitClass) {
+        const unit = document.createElement("div");
+        unit.className = `spouse-unit ${unitClass}`;
+
+        const label = getDisplaySpouseTitle(ownerMember.gender, sp, idx);
+        const yrs =
+          showYears && (sp.birthYear || sp.deathYear)
+            ? `<div class="member-meta">${escapeHtml(sp.birthYear || "?")} - ${escapeHtml(sp.deathYear || "...")}</div>`
+            : "";
+
+        const addKidBtn = editable
+          ? `<div class="card-actions"><button type="button" class="btn btn-light btn-sm" onclick="addChildForMember(${jsArg(ownerMember.id)}, ${jsArg(sp.id)})">+ Con</button></div>`
+          : "";
+
+        unit.innerHTML = `
+          <div class="spouse-side-card">
+            <div><span class="badge">♥ ${escapeHtml(label)}</span></div>
+            <div class="member-name" style="margin-top:3px; font-size:13px;">${escapeHtml(sp.name || "Chưa rõ tên")}</div>
+            ${yrs}
+            ${addKidBtn}
+          </div>
+        `;
+        return unit;
+      }
+
+      function buildBranchGroup(kidList, tagText) {
+        const group = document.createElement("div");
+        group.className = "branch-group";
+
+        const tag = document.createElement("div");
+        tag.className = "branch-sub-tag";
+        tag.textContent = tagText;
+        group.appendChild(tag);
+
+        const row = document.createElement("div");
+        row.className = "children-row";
+        kidList.forEach((kid) => {
+          const slot = document.createElement("div");
+          slot.className = "child-slot";
+          slot.appendChild(buildNode(kid));
+          row.appendChild(slot);
+        });
+        group.appendChild(row);
+        return group;
+      }
+
+      function buildNode(member) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "tree-node-group";
+
+        const allKids = childrenByParent.get(member.id) || [];
+        const hasKids = allKids.length > 0;
+        const isCollapsed = hasKids && collapsedSet.has(member.id);
+        const spouses = showSpouses && Array.isArray(member.spouses) ? member.spouses : [];
+        const isFemaleMember = member.gender === "female";
+
+        const coupleRow = document.createElement("div");
+        coupleRow.className = "couple-row";
+
+        if (!isFemaleMember && spouses[0]) {
+          coupleRow.appendChild(createSpouseUnit(spouses[0], 0, member, "left-unit"));
+        }
+
+        const card = document.createElement("div");
+        const isHit = hasQuery && matchesFilters(member, genMap);
+        card.className = `member-card ${member.gender}${isHit ? " highlight" : ""}`;
+
+        const genBadge = showGen ? `<span class="badge">Đời ${genMap.get(member.id) || 1}</span> ` : "";
+        const roleBadge = showRole && member.role ? `<span class="badge">${escapeHtml(member.role)}</span>` : "";
+        const yearsHtml =
+          showYears && (member.birthYear || member.deathYear)
+            ? `<div class="member-meta">${escapeHtml(member.birthYear || "?")} - ${escapeHtml(member.deathYear || "...")}</div>`
+            : "";
+
+        const toggleBtn = hasKids
+          ? `<button type="button" class="btn btn-light btn-sm" onclick="toggleBranch(${jsArg(member.id)})">${isCollapsed ? `+ Nhánh (${allKids.length})` : "− Thu gọn"}</button>`
+          : "";
+
+        const editBtns = editable
+          ? `<button type="button" class="btn btn-light btn-sm" onclick="addChildForMember(${jsArg(member.id)}, ${jsArg(ADOPTED_BRANCH_KEY)})">+ Con nuôi</button>
+             <button type="button" class="btn btn-light btn-sm" onclick="editMember(${jsArg(member.id)})">Sửa</button>
+             <button type="button" class="btn btn-danger btn-sm" onclick="deleteMember(${jsArg(member.id)})">Xóa</button>`
+          : "";
+
+        const actionsHtml = toggleBtn || editBtns ? `<div class="card-actions">${toggleBtn}${editBtns}</div>` : "";
+
+        card.innerHTML = `
+          <div>${genBadge}${roleBadge}</div>
+          <div class="member-name" style="margin-top:4px;">${escapeHtml(member.name)}</div>
+          ${yearsHtml}
+          ${actionsHtml}
+        `;
+        coupleRow.appendChild(card);
+
+        if (isFemaleMember) {
+          spouses.forEach((sp, idx) => {
+            coupleRow.appendChild(createSpouseUnit(sp, idx, member, "right-unit"));
+          });
+        } else {
+          for (let i = 1; i < spouses.length; i++) {
+            coupleRow.appendChild(createSpouseUnit(spouses[i], i, member, "right-unit"));
+          }
+        }
+
+        wrapper.appendChild(coupleRow);
+
+        if (hasKids) {
+          if (isCollapsed) {
+            const h = document.createElement("div");
+            h.className = "collapsed-hint";
+            h.textContent = `Đã thu gọn ${allKids.length} con`;
+            wrapper.appendChild(h);
+          } else {
+            const stage = document.createElement("div");
+            stage.className = "descendants-stage";
+
+            const cols = document.createElement("div");
+            cols.className = "branch-columns";
+
+            const wifeBuckets = new Map();
+            spouses.forEach((sp) => wifeBuckets.set(sp.id, []));
+            const adoptedKids = [];
+
+            allKids.forEach((kid) => {
+              if (kid.otherParentId && wifeBuckets.has(kid.otherParentId)) {
+                wifeBuckets.get(kid.otherParentId).push(kid);
+              } else {
+                adoptedKids.push(kid);
+              }
+            });
+
+            spouses.forEach((sp, idx) => {
+              const wKids = wifeBuckets.get(sp.id) || [];
+              if (wKids.length > 0) {
+                const label = getDisplaySpouseTitle(member.gender, sp, idx);
+                cols.appendChild(buildBranchGroup(wKids, `Con ${label} (${sp.name || "Chưa rõ"})`));
+              }
+            });
+
+            if (adoptedKids.length > 0) {
+              cols.appendChild(buildBranchGroup(adoptedKids, `Con nuôi (${member.name})`));
+            }
+
+            stage.appendChild(cols);
+            wrapper.appendChild(stage);
+          }
+        }
+
+        return wrapper;
+      }
+
+      const treeRoot = document.getElementById("treeRoot");
+      treeRoot.innerHTML = roots.length
+        ? ""
+        : `<p class="muted">Chưa có thành viên nào trong cây gia phả.</p>`;
+      roots.forEach((r) => treeRoot.appendChild(buildNode(r)));
+
+      requestAnimationFrame(() => {
+        const wrap = document.getElementById("treeCanvasWrap");
+        if (wrap && wrap.scrollWidth > wrap.clientWidth) {
+          wrap.style.scrollBehavior = "auto";
+          wrap.scrollLeft = Math.max(0, (wrap.scrollWidth - wrap.clientWidth) / 2);
+          wrap.style.scrollBehavior = "smooth";
+        } else if (wrap) {
+          wrap.scrollLeft = 0;
+        }
+      });
+    }
+
+    function renderGenerationList() {
+      const fam = getActiveFamily();
+      const members = fam.members.map(normalizeMember);
+      const memberMap = new Map(members.map((m) => [m.id, m]));
+      const genMap = computeGenerations(members);
+      populateGenerationFilter(genMap);
+
+      const showYears = document.getElementById("optShowYears").checked;
+      const showSpouses = document.getElementById("optShowSpouses").checked;
+      const showRole = document.getElementById("optShowRole").checked;
+      const editable = canEditFamily();
+
+      const childrenByParent = new Map();
+      members.forEach((m) => {
+        if (m.parentId && memberMap.has(m.parentId)) {
+          if (!childrenByParent.has(m.parentId)) childrenByParent.set(m.parentId, []);
+          childrenByParent.get(m.parentId).push(m);
+        }
+      });
+
+      const rows = members
+        .filter((m) => matchesFilters(m, genMap))
+        .sort((a, b) => (genMap.get(a.id) || 1) - (genMap.get(b.id) || 1))
+        .map((m) => {
+          const gen = genMap.get(m.id) || 1;
+          const parent = m.parentId ? memberMap.get(m.parentId) : null;
+          let branchNote = parent ? `Con ${parent.name}` : "Gốc / Thủy Tổ";
+          if (parent) {
+            if (m.otherParentId === ADOPTED_BRANCH_KEY) {
+              branchNote += ` (Con nuôi dưới tên ${parent.name})`;
+            } else if (m.otherParentId) {
+              const spIdx = (parent.spouses || []).findIndex((s) => s.id === m.otherParentId);
+              if (spIdx !== -1) {
+                const spObj = parent.spouses[spIdx];
+                const label = getDisplaySpouseTitle(parent.gender, spObj, spIdx);
+                branchNote += ` (${label}: ${spObj.name || "Chưa rõ"})`;
+              }
+            }
+          }
+
+          const yrs =
+            showYears && (m.birthYear || m.deathYear)
+              ? `<div class="muted">${escapeHtml(m.birthYear || "?")} - ${escapeHtml(m.deathYear || "...")}</div>`
+              : "";
+          const role = showRole && m.role ? `<span class="badge">${escapeHtml(m.role)}</span>` : "";
+
+          const spousesHtml =
+            showSpouses && m.spouses.length
+              ? m.spouses
+                  .map((sp, idx) => {
+                    const label = getDisplaySpouseTitle(m.gender, sp, idx);
+                    return `<div><strong>[${escapeHtml(label)}]</strong> ${escapeHtml(sp.name || "Chưa rõ")}</div>`;
+                  })
+                  .join("")
+              : `<span class="muted">—</span>`;
+
+          const directKids = childrenByParent.get(m.id) || [];
+          const kidsHtml = directKids.length
+            ? directKids.map((k) => escapeHtml(k.name)).join(", ")
+            : `<span class="muted">—</span>`;
+
+          const actHtml = editable
+            ? `<div class="card-actions">
+                <button class="btn btn-light btn-sm" onclick="addChildForMember(${jsArg(m.id)})">+ Con</button>
+                <button class="btn btn-light btn-sm" onclick="editMember(${jsArg(m.id)})">Sửa</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteMember(${jsArg(m.id)})">Xóa</button>
+              </div>`
+            : "";
+
+          return `
+            <tr>
+              <td><span class="badge">Đời ${gen}</span></td>
+              <td><strong>${escapeHtml(m.name)}</strong> ${role}${yrs}</td>
+              <td>${escapeHtml(branchNote)}</td>
+              <td>${spousesHtml}</td>
+              <td>${kidsHtml}</td>
+              <td>${actHtml}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      document.getElementById("generationListView").innerHTML = rows
+        ? `<div class="table-wrap">
+            <table class="gen-table">
+              <thead>
+                <tr>
+                  <th>Đời</th>
+                  <th>Họ tên</th>
+                  <th>Cha/Mẹ & Nhánh</th>
+                  <th>Vợ / Chồng (Phu quân)</th>
+                  <th>Con trực tiếp</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>`
+        : `<p class="muted">Không có thành viên phù hợp.</p>`;
+    }
+
+    function renderCurrentView() {
+      const fam = getActiveFamily();
+      const editable = canEditFamily();
+      const titleEl = document.getElementById("familyTitle");
+      const originEl = document.getElementById("familyOrigin");
+
+      document.getElementById("familyCodeBadge").textContent = "Mã: " + fam.code;
+      titleEl.textContent = fam.name;
+      originEl.textContent = fam.origin ? "Quê quán: " + fam.origin : "Quê quán: (Bấm để thêm quê quán)";
+
+      titleEl.classList.toggle("can-edit-hover", editable && !isEditingHeaderInline);
+      originEl.classList.toggle("can-edit-hover", editable && !isEditingHeaderInline);
+
+      if (!isEditingHeaderInline) {
+        document.getElementById("inlineHeaderEditor").classList.add("hidden");
+      }
+
+      const showPreface = document.getElementById("optShowPreface").checked;
+      const prefaceCard = document.getElementById("familyPrefaceCard");
+      const prefaceTextEl = document.getElementById("familyPreface");
+      const hintEl = document.getElementById("prefaceEditHint");
+      const prefaceContent = (fam.preface || "").trim();
+
+      prefaceCard.classList.toggle("hidden", !showPreface);
+      prefaceCard.classList.toggle("editable-hover", editable && !isEditingPrefaceInline);
+      prefaceTextEl.textContent = prefaceContent || DEFAULT_PREFACE;
+      hintEl.textContent = editable ? "(Bấm để sửa tại chỗ)" : "(Đăng nhập để sửa)";
+
+      if (!isEditingPrefaceInline) {
+        document.getElementById("inlinePrefaceEditor").classList.add("hidden");
+        prefaceTextEl.classList.remove("hidden");
+        hintEl.classList.remove("hidden");
+      }
+
+      document.getElementById("memberCountLabel").textContent = `Tổng: ${fam.members.length} thành viên`;
+
+      if (appState.viewMode === "list") renderGenerationList();
+      else renderTree();
+    }
+
+    function changeTheme(theme) {
+      appState.theme = theme;
+      document.body.setAttribute("data-theme", theme);
+      saveState();
+    }
+
+    function changeLineStyle(style) {
+      appState.lineStyle = style;
+      document.documentElement.style.setProperty("--line-style", style);
+      saveState();
+    }
+
+    function toggleCustomizePanel() {
+      document.getElementById("familyInfoPanel").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function adjustZoom(delta) {
+      // Cho phép thu nhỏ từ 10% đến phóng to 150%.
+      appState.zoom = Math.min(1.5, Math.max(0.1, Number((appState.zoom + delta).toFixed(2))));
+      applyZoom();
+      saveState(false);
+    }
+
+    function resetZoom() {
+      appState.zoom = 1;
+      applyZoom();
+      saveState(false);
+    }
+
+    function applyZoom() {
+      document.getElementById("treeViewport").style.transform = `scale(${appState.zoom})`;
+      document.getElementById("zoomLabel").textContent = Math.round(appState.zoom * 100) + "%";
+    }
+
+    function exportJSON() {
+      const fam = getActiveFamily();
+      const payload = {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        family: fam,
+        members: fam.members.map(normalizeMember)
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${fam.code || "gia-pha-dai-viet"}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function handleImportJSON(event) {
+      if (!canEditFamily()) {
+        alert("Bạn cần đăng nhập bằng tài khoản có quyền biên tập gia phả để nhập dữ liệu.");
+        event.target.value = "";
+        return;
+      }
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const fam = getActiveFamily();
+          const importedMembers = Array.isArray(parsed?.members)
+            ? parsed.members
+            : parsed?.family?.members;
+          if (!Array.isArray(importedMembers)) throw new Error("Thiếu danh sách thành viên.");
+          const normalizedMembers = normalizeFamilyData(importedMembers);
+          if (parsed?.family?.name) {
+            fam.name = parsed.family.name;
+            fam.origin = parsed.family.origin || fam.origin;
+            fam.preface = parsed.family.preface || fam.preface || DEFAULT_PREFACE;
+          }
+          fam.members = normalizedMembers;
+          appState.collapsedIds = [];
+          isEditingPrefaceInline = false;
+          isEditingHeaderInline = false;
+          saveState();
+          resetForm();
+          renderAll();
+          alert(`Đã nhập ${fam.members.length} thành viên.`);
+        } catch (err) {
+          alert("File JSON không hợp lệ.");
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function renderSessionBar() {
+      const editable = canEditFamily();
+      const sessionEl = document.getElementById("sessionInfo");
+      const codeEl = document.getElementById("currentUserCode");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const noticeEl = document.getElementById("permissionNotice");
+
+      if (currentUser) {
+        const fam = getActiveFamily();
+        const roleLabel = isFamilyOwner(fam) ? "Chủ sở hữu" : (fam.accessRole === "editor" ? "Biên tập viên" : "Chỉ xem");
+        sessionEl.textContent = `Tài khoản: ${currentUser.name} (${roleLabel})`;
+        codeEl.textContent = `Mã: ${currentUser.id}`;
+        logoutBtn.classList.remove("hidden");
+      } else {
+        sessionEl.textContent = "Chế độ: Khách tham quan (Chỉ xem)";
+        codeEl.textContent = "";
+        logoutBtn.classList.add("hidden");
+      }
+
+      const fam = getActiveFamily();
+      noticeEl.innerHTML = editable
+        ? (isFamilyOwner(fam)
+          ? 'Bạn là <strong>chủ sở hữu</strong>, có toàn quyền quản lý gia phả và phân quyền thành viên.'
+          : 'Bạn là <strong>biên tập viên</strong>, có quyền thêm/sửa/xóa thành viên và cập nhật thông tin gia phả.')
+        : (currentUser
+          ? 'Bạn đang ở chế độ <strong>chỉ xem</strong>. Chủ sở hữu có thể duyệt nâng quyền biên tập.'
+          : 'Chế độ <strong>khách tham quan</strong> (chỉ xem). Hãy đăng nhập và tham gia gia phả để được cấp quyền xem.');
+    }
+
+    function renderAll() {
+      document.body.setAttribute("data-theme", appState.theme || "classic");
+      document.getElementById("themeSelect").value = appState.theme || "classic";
+      document.getElementById("lineStyleSelect").value = appState.lineStyle || "solid";
+      document.documentElement.style.setProperty("--line-style", appState.lineStyle || "solid");
+      applyZoom();
+      applyViewModeUI();
+      renderSessionBar();
+      renderParentSelect();
+      renderSpousesUI();
+      renderCurrentView();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    // Safe for embedding a string argument in an HTML inline-handler attribute.
+    function jsArg(value) {
+      return escapeHtml(JSON.stringify(String(value ?? "")));
+    }
+
+    renderAll();
+    initializeSupabaseSession();
+  </script>
 </body>
 </html>
