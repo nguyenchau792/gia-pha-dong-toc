@@ -1230,8 +1230,11 @@
     // === CẤU HÌNH SUPABASE ===
     // Điền Project URL và anon/public key trong Supabase > Project Settings > API.
     // KHÔNG BAO GIỜ đặt service_role/secret key trong mã HTML công khai.
-    const SUPABASE_URL = "https://pboogwvblfkqsnkcmtxo.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_IAXf9Sb1CLAQL7qpsvThvQ_6Sh_GmYQ";
+    // Sau khi tạo dự án Supabase MỚI, điền Project URL và Publishable key tại đây.
+    // Chỉ dùng sb_publishable_... hoặc anon key công khai. TUYỆT ĐỐI KHÔNG dùng
+    // service_role / secret key trong HTML được đưa lên GitHub Pages.
+    const SUPABASE_URL = "DAN_PROJECT_URL_MOI";
+    const SUPABASE_ANON_KEY = "DAN_PUBLISHABLE_KEY_MOI";
     let supabaseClient = null;
     let cloudSaveTimer = null;
     let familyRealtimeChannel = null;
@@ -1240,10 +1243,10 @@ let realtimeReloadTimer = null;
 
     function initSupabaseClient() {
       const configured =
-        SUPABASE_URL.startsWith("https://") &&
+        /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL) &&
         !SUPABASE_URL.includes("DAN_PROJECT_URL") &&
-        SUPABASE_ANON_KEY &&
-        !SUPABASE_ANON_KEY.includes("DAN_ANON_PUBLIC_KEY");
+        /^(sb_publishable_|eyJ)/.test(SUPABASE_ANON_KEY) &&
+        !SUPABASE_ANON_KEY.includes("DAN_PUBLISHABLE_KEY");
       if (!configured) return false;
       if (!window.supabase?.createClient) {
         updateSyncBadge("Không tải được thư viện Supabase");
@@ -1927,27 +1930,62 @@ function startFamilyRealtime() {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
           updateSyncBadge("Đã đồng bộ Cloud");
         } else {
-          // An empty Cloud result is authoritative. Do not keep/re-upload stale
-          // local rows; the pre-sync snapshot above remains available for recovery.
-          const emptyCode = "GP-EMPTY-" + Date.now().toString(36).toUpperCase();
-          appState.families = {
-            [emptyCode]: {
-              code: emptyCode,
-              name: "Chưa có gia phả",
-              origin: "",
-              preface: DEFAULT_PREFACE,
-              ownerEmail: currentUser.email || "",
-              ownerId: currentUser.id,
-              accessRole: "owner",
-              editorIds: [],
-              isEmptyPlaceholder: true,
-              members: []
+          // Cloud trống không có nghĩa là dữ liệu trên thiết bị được phép xóa.
+          // Giữ nguyên cây cục bộ và chỉ tải lên khi người dùng xác nhận rõ ràng.
+          const recoverableLocalFamilies = Object.values(localFamilies).filter((fam) =>
+            fam && !fam.isEmptyPlaceholder &&
+            (!fam.ownerId || fam.ownerId === currentUser.id)
+          );
+
+          if (recoverableLocalFamilies.length) {
+            appState.families = localFamilies;
+            appState.activeFamilyCode = localFamilies[previousCode]
+              ? previousCode : Object.keys(localFamilies)[0];
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+
+            const approved = confirm(
+              "Tài khoản Supabase mới hiện chưa có gia phả.\n\n" +
+              "Tìm thấy " + recoverableLocalFamilies.length +
+              " cây gia phả đang lưu trên thiết bị này.\n\n" +
+              "Bạn có muốn sao lưu các cây đó lên Supabase bằng tài khoản hiện tại không? " +
+              "Dữ liệu cục bộ vẫn được giữ lại."
+            );
+
+            if (approved) {
+              recoverableLocalFamilies.forEach((fam) => {
+                fam.ownerId = currentUser.id;
+                fam.accessRole = "owner";
+                fam.ownerEmail = fam.ownerEmail || currentUser.email || "";
+              });
+              await saveFamiliesToCloud(recoverableLocalFamilies);
+              recoverableLocalFamilies.forEach((fam) => {
+                cloudFamilies[fam.code] = fam;
+              });
+              updateSyncBadge("Đã đưa gia phả cục bộ lên Cloud");
+            } else {
+              updateSyncBadge("Cloud trống - đã giữ dữ liệu trên thiết bị");
             }
-          };
-          appState.activeFamilyCode = emptyCode;
-          appState.collapsedIds = [];
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          updateSyncBadge("Cloud chưa có gia phả");
+          } else {
+            const emptyCode = "GP-EMPTY-" + Date.now().toString(36).toUpperCase();
+            appState.families = {
+              [emptyCode]: {
+                code: emptyCode,
+                name: "Chưa có gia phả",
+                origin: "",
+                preface: DEFAULT_PREFACE,
+                ownerEmail: currentUser.email || "",
+                ownerId: currentUser.id,
+                accessRole: "owner",
+                editorIds: [],
+                isEmptyPlaceholder: true,
+                members: []
+              }
+            };
+            appState.activeFamilyCode = emptyCode;
+            appState.collapsedIds = [];
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            updateSyncBadge("Cloud chưa có gia phả");
+          }
         }
         return true;
       } catch (err) {
